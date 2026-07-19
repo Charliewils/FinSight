@@ -1,0 +1,163 @@
+"""风险报告编排：串联数据层与各风险计算模块，生成完整报告（JSON 可序列化）。
+
+口径说明：
+- 风险指标基于股票部分的当前市值权重（现金无市场风险，单列）；
+- VaR/CVaR 同时给出比例（占股票市值）与金额（按账户 NAV 中股票部分）；
+- 报告生成后将关键指标与告警落库（risk_metrics_daily / alerts 表）。
+"""
+from __future__ import annotations
+
+import logging
+import math
+
+import pandas as pd
+
+from backend import data_service, db
+from backend.panel.portfolio import compute_account_state, load_account
+from backend.panel.risk import alerts as alerts_mod
+from backend.panel.risk import shapley, stress
+from backend.panel.risk.covariance import estimate_cov
+from backend.panel.risk.factor_model import factor_risk_decomposition
+from backend.panel.risk.market import align_market
+from backend.panel.risk.metrics import compute_var_cvar_all, summary_metrics
+
+logger = logging.getLogger(__name__)
+
+
+def _sanitize(obj):
+    """递归清洗 NaN/Inf，保证 JSON 可序列化。"""
+    if isinstance(obj, dict):
+        return {k: _sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(v) for v in obj]
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    return obj
+
+
+def build_risk_report(account: dict | None = None, cov_method: str = "ledoit_wolf",
+                      thresholds: dict | None = None, persist: bool = True) -> dict:
+    account = account or load_account()
+    codes = [h["ts_code"] for h in account["holdings"]]
+
+    prices = data_service.get_price_history(codes)
+    returns = prices.pct_change().dropna()
+    info = data_service.get_stock_info(codes)
+    market = data_service.get_index_returns()
+    index_prices_full = data_service.get_index_history(full=True)["close"]
+    stock_prices_full = data_service.get_long_price_history(codes)
+
+    state = compute_account_state(account, prices.iloc[-1])
+    pos = state["positions"].loc[returns.columns]
+    weights = pos["weight"].values
+    nav, cash, stock_value = state["nav"], state["cash"], state["stock_value"]
+
+    cov = estimate_cov(returns, cov_method)
+    summary = summary_metrics(returns, weights, cov)
+    var_cvar = compute_var_cvar_all(returns, weights, cov)
+    returns_m, market_m = align_market(returns, market)
+    factor = factor_risk_decomposition(returns_m, info, weights, market_m)
+    shap_df = shapley.shapley_risk_attribution(cov, weights)
+    stress_df = stress.run_stress_tests(returns, weights, market,
+                                        index_prices_full, stock_prices_full,
+                                        nav=stock_value)
+
+    names = dict(zip(info["ts_code"], info["name"]))
+    weights_s = pd.Series(weights, index=returns.columns)
+    alert_list = alerts_mod.evaluate_alerts(
+        var95=var_cvar["95"]["historical"]["var"],
+        max_dd=summary["max_drawdown"],
+        industry_weights=factor["industry_weights"],
+        latest_returns=returns.iloc[-1],
+        weights=weights_s,
+        names=names,
+        thresholds=thresholds,
+    )
+
+    port_rets: pd.Series = summary["portfolio_returns"]
+    drawdown: pd.Series = summary["drawdown_series"]
+    nav_series = (1 + port_rets).cumprod()
+
+    info_idx = info.set_index("ts_code")
+    holdings_detail = []
+    for code in returns.columns:
+        p = pos.loc[code]
+        holdings_detail.append({
+            "ts_code": code,
+            "name": info_idx.loc[code, "name"],
+            "industry": info_idx.loc[code, "industry"],
+            "shares": float(p["shares"]),
+            "cost_price": float(p["cost_price"]),
+            "price": float(p["price"]),
+            "market_value": float(p["market_value"]),
+            "weight": float(p["weight"]),
+            "unrealized_pnl": float(p["unrealized_pnl"]),
+            "unrealized_pnl_pct": float(p["unrealized_pnl_pct"]),
+            "latest_return": float(returns[code].iloc[-1]),
+            "shapley_vol": float(shap_df.loc[code, "shapley_vol"]),
+            "shapley_share": float(shap_df.loc[code, "share"]),
+        })
+
+    as_of = str(returns.index[-1].date())
+    report = _sanitize({
+        "as_of": as_of,
+        "data_source": data_service.data_source_status(),
+        "cov_method": cov_method,
+        "n_obs": len(returns),
+        "account": {
+            "nav": nav,
+            "cash": cash,
+            "stock_value": stock_value,
+            "total_unrealized_pnl": float(pos["unrealized_pnl"].sum()),
+        },
+        "summary": {
+            "daily_volatility": summary["daily_volatility"],
+            "annualized_volatility": summary["annualized_volatility"],
+            "annualized_return": summary["annualized_return"],
+            "sharpe": summary["sharpe"],
+            "max_drawdown": summary["max_drawdown"],
+        },
+        "var_cvar": var_cvar,
+        "var_amounts": {
+            "var95_amount": var_cvar["95"]["historical"]["var"] * stock_value,
+            "cvar95_amount": var_cvar["95"]["historical"]["cvar"] * stock_value,
+            "var99_amount": var_cvar["99"]["historical"]["var"] * stock_value,
+            "cvar99_amount": var_cvar["99"]["historical"]["cvar"] * stock_value,
+        },
+        "factor": {
+            "sigma_factor_model": factor["sigma_factor_model"],
+            "factor_var_share": factor["factor_var_share"],
+            "specific_var_share": factor["specific_var_share"],
+            "style_exposures": factor["style_exposures"].to_dict(),
+            "industry_exposures": factor["industry_exposures"].to_dict(),
+            "industry_weights": factor["industry_weights"].to_dict(),
+            "factor_contributions": factor["factor_contributions"].to_dict(),
+        },
+        "holdings": holdings_detail,
+        "stress_tests": stress_df.to_dict(orient="records"),
+        "alerts": alert_list,
+        "series": {
+            "dates": [str(d.date()) for d in port_rets.index],
+            "portfolio_returns": [float(x) for x in port_rets],
+            "nav": [float(x) for x in nav_series],
+            "drawdown": [float(x) for x in drawdown],
+        },
+    })
+
+    if persist:
+        try:
+            db.save_risk_metrics(as_of, {
+                "var95_hist": var_cvar["95"]["historical"]["var"],
+                "cvar95_hist": var_cvar["95"]["historical"]["cvar"],
+                "var99_hist": var_cvar["99"]["historical"]["var"],
+                "cvar99_hist": var_cvar["99"]["historical"]["cvar"],
+                "annualized_volatility": report["summary"]["annualized_volatility"],
+                "max_drawdown": report["summary"]["max_drawdown"],
+                "nav": nav,
+            })
+            db.save_alerts(as_of, alert_list)
+            logger.info("风险报告已落库: date=%s alerts=%d", as_of, len(alert_list))
+        except Exception:
+            logger.exception("风险指标落库失败")
+
+    return report

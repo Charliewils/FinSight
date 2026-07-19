@@ -1,0 +1,18 @@
+# FinSight 架构
+
+```
+Streamlit :8600
+├── panel   投研面板（风险 / Alpha / 模型实验室）
+├── game    模拟人生理财游戏
+└── advisor 画像化财务顾问
+        ↕ HTTP
+FastAPI :8000
+├── backend/panel/
+├── backend/game/
+├── backend/advisor/  (+ kb/)
+└── data_service / db / config   （共享）
+        ↕
+data_cache/ + SQLite + 外部 LLM
+```
+
+演示动线建议：panel 看风险/模型 → game 玩一局人生 → advisor 复盘并给出现实配置建议。
