@@ -21,7 +21,18 @@
 | POST    | `/ai/chat`                 | AI 分析师（桩，后续可由 advisor 承接） |
 
 
-## game（骨架，当前 501）
+## game
+
+### 首版可玩：行情侦探社（静态，无 REST）
+
+| 方法  | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/static/market_detective/` | 双人 PVP 读图游戏（`frontend/static/market_detective/`） |
+| GET | `/static/market_detective/index.html` | 同上入口页 |
+
+内置历史行情切片，浏览器端结算；不依赖 `/game/*`。
+
+### 人生模拟 API（backlog，当前 501）
 
 
 | 方法   | 路径                     |
@@ -33,7 +44,7 @@
 | GET  | `/game/{id}/summary`   |
 
 
-Schema：`backend/game/schemas.py`
+Schema：`backend/game/schemas.py`（暂缓实现）
 
 ## advisor（骨架，当前 501）
 

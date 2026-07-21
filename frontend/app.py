@@ -22,7 +22,7 @@ apply_theme()
 
 MODULES = {
     "投研面板": "panel",
-    "模拟人生": "game",
+    "行情侦探": "game",
     "财务顾问": "advisor",
 }
 

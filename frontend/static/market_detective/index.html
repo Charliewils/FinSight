@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="行情侦探社，双人 PVP 读图决策游戏。" />
+    <title>行情侦探社 | 双人对战</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#game-main">跳到游戏内容</a>
+
+    <div class="app-shell">
+      <aside class="case-file" aria-label="对局档案">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">探</span>
+          <div>
+            <p class="eyebrow">MARKET DETECTIVE SOCIETY</p>
+            <h1>行情侦探社</h1>
+          </div>
+        </div>
+
+        <div class="case-meta">
+          <p>案件编号</p>
+          <strong id="case-id">CN-2024-041</strong>
+          <span>历史行情切片 · 同屏双人局</span>
+        </div>
+
+        <nav class="round-list" aria-label="回合进度">
+          <p class="section-label">案件进度</p>
+          <ol id="round-list"></ol>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="note-pip" aria-hidden="true"></span>
+          所有价格均来自预设历史切片，后续走势在结算前隐藏。
+        </div>
+      </aside>
+
+      <main id="game-main" class="game-main">
+        <header class="topbar">
+          <div class="round-status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="round-label">第 1 / 6 回合</span>
+            <span class="quiet-divider">·</span>
+            <span id="phase-label">案情研判中</span>
+          </div>
+          <div class="rules-chip">收益 70% <span>+</span> 判断 30%</div>
+        </header>
+
+        <section class="player-strip" aria-label="玩家状态">
+          <article class="player-summary player-a">
+            <div class="player-heading">
+              <span class="player-token" aria-hidden="true">🕵️</span>
+              <div><p>侦探 A</p><strong id="player-a-name">顾临川</strong></div>
+            </div>
+            <div class="value-readout"><span>总资产</span><strong id="value-a">¥100.00</strong></div>
+            <div class="portfolio-line" id="portfolio-a">现金 ¥100.00</div>
+          </article>
+          <div class="versus" aria-label="对战">VS</div>
+          <article class="player-summary player-b">
+            <div class="player-heading">
+              <span class="player-token" aria-hidden="true">🧑‍💼</span>
+              <div><p>侦探 B</p><strong id="player-b-name">林见微</strong></div>
+            </div>
+            <div class="value-readout"><span>总资产</span><strong id="value-b">¥100.00</strong></div>
+            <div class="portfolio-line" id="portfolio-b">现金 ¥100.00</div>
+          </article>
+        </section>
+
+        <section class="scene-grid">
+          <article class="evidence-panel main-evidence">
+            <div class="panel-kicker">
+              <span class="evidence-tag">公共证物 01</span>
+              <span id="sector-label">消费行业</span>
+            </div>
+            <div class="headline-row">
+              <div>
+                <p class="stock-name" id="stock-name">洄星消费</p>
+                <h2 id="event-title">量价背离，市场在等待方向确认</h2>
+              </div>
+              <div class="quote-block">
+                <strong id="quote-price">18.64</strong>
+                <span id="quote-change" class="positive">+1.36%</span>
+              </div>
+            </div>
+            <canvas id="price-chart" width="960" height="370" aria-label="目标股票二十日价格走势"></canvas>
+            <div class="chart-footer">
+              <span>20 日 K 线</span><span>均线 MA5 / MA20</span><span>未来 3 日走势已封存</span>
+            </div>
+            <section class="clue-board" aria-label="文字线索">
+              <div class="clue-board-head">
+                <span>侦探社线索板</span>
+                <small>先看图，再判断这些信息是否支持你的结论</small>
+              </div>
+              <div id="clue-list" class="clue-list"></div>
+            </section>
+          </article>
+
+          <aside class="analysis-rail">
+            <article class="evidence-panel compact-evidence">
+              <div class="panel-kicker"><span class="evidence-tag">公共证物 02</span><span>行业相对强弱</span></div>
+              <canvas id="strength-chart" width="430" height="172" aria-label="行业相对强弱图"></canvas>
+              <p id="market-note">同期行业指数强于沪深市场，但个股尚未完成突破。</p>
+            </article>
+            <article class="event-note">
+              <span class="event-stamp">背景资料</span>
+              <p id="event-copy">消费刺激政策预期升温，市场正在重新评估可选消费板块。</p>
+            </article>
+          </aside>
+        </section>
+
+        <section class="action-deck" aria-label="本回合操作">
+          <div class="action-copy">
+            <p class="section-label">下一步</p>
+            <h2 id="action-heading">先由侦探 A 查看私密行情证物并锁定操作</h2>
+            <p id="action-detail">双方提交后，系统才会揭示后续历史走势。</p>
+          </div>
+          <button id="open-turn" class="primary-action" type="button">侦探 A 开始研判</button>
+        </section>
+      </main>
+    </div>
+
+    <section id="turn-screen" class="turn-screen hidden" aria-live="polite" aria-label="私密决策区">
+      <div class="turn-shell">
+        <header class="turn-header">
+          <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">侦探 A 私密研判</p></div>
+          <span class="lock-status">此页面仅供当前玩家查看</span>
+        </header>
+        <div class="turn-layout">
+          <section class="private-evidence">
+            <p class="section-label" id="private-evidence-tag">私密证物</p>
+            <h2 id="private-title">量能证物</h2>
+            <canvas id="private-chart" width="660" height="235" aria-label="私人行情证物图表"></canvas>
+            <p id="private-copy"></p>
+          </section>
+
+          <form id="decision-form" class="decision-form">
+            <fieldset>
+              <legend>判断目标股票后续走势</legend>
+              <div class="choice-row forecast-row">
+                <label><input type="radio" name="forecast" value="up" checked /><span>上涨</span></label>
+                <label><input type="radio" name="forecast" value="flat" /><span>震荡</span></label>
+                <label><input type="radio" name="forecast" value="down" /><span>下跌</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>选择一个操作</legend>
+              <div class="choice-row action-row">
+                <label><input type="radio" name="action" value="buy" checked /><span>买入 ¥20</span></label>
+                <label><input type="radio" name="action" value="sell" /><span>卖出一笔</span></label>
+                <label><input type="radio" name="action" value="hold" /><span>持有</span></label>
+              </div>
+            </fieldset>
+
+            <label class="stock-select-label" for="stock-select">本次操作标的</label>
+            <select id="stock-select" name="stock"></select>
+            <p id="action-hint" class="action-hint">买入会从现金中划出固定 ¥20，形成一笔独立仓位。</p>
+            <button id="lock-decision" class="lock-button" type="submit">锁定判断并交给下一位</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="settlement-screen" class="settlement-screen hidden" aria-live="polite">
+      <div class="settlement-shell">
+        <p class="section-label">案件结算</p>
+        <div class="settlement-headline">
+          <h2 id="settlement-title">隐藏走势已揭示</h2>
+          <span id="actual-outcome" class="outcome-badge">上涨</span>
+        </div>
+        <div class="settlement-grid">
+          <div class="reveal-chart-wrap"><canvas id="reveal-chart" width="700" height="260" aria-label="揭示后续走势的价格图"></canvas></div>
+          <div id="settlement-comparison" class="settlement-comparison"></div>
+        </div>
+        <div class="explanation"><span>案情说明</span><p id="settlement-explanation"></p></div>
+        <button id="next-round" class="primary-action" type="button">进入下一回合</button>
+      </div>
+    </section>
+
+    <section id="final-screen" class="final-screen hidden" aria-live="polite">
+      <div class="final-shell">
+        <p class="section-label">案件结案</p>
+        <h2 id="winner-title">侦探 A 获胜</h2>
+        <p id="winner-copy">组合收益与行情判断更胜一筹。</p>
+        <div id="final-scoreboard" class="final-scoreboard"></div>
+        <button id="restart-game" class="primary-action" type="button">重新开启案件</button>
+      </div>
+    </section>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
