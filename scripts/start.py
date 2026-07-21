@@ -55,13 +55,14 @@ def main() -> int:
         return 1
 
     py = sys.executable
-    api = _spawn(
-        [
-            py, "-m", "uvicorn", "backend.main:app",
-            "--reload", "--host", API_HOST, "--port", str(API_PORT),
-        ],
-        name="API",
-    )
+    reload = os.environ.get("FINSIGHT_RELOAD", "").strip() in {"1", "true", "yes"}
+    api_cmd = [
+        py, "-m", "uvicorn", "backend.main:app",
+        "--host", API_HOST, "--port", str(API_PORT),
+    ]
+    if reload:
+        api_cmd.append("--reload")
+    api = _spawn(api_cmd, name="API")
     ui = _spawn(
         [
             py, "-m", "streamlit", "run", "frontend/app.py",

@@ -28,7 +28,15 @@ cp .env.example .env               # 按需填写 TUSHARE_TOKEN / LLM key
 python scripts/start.py
 ```
 
-启动后终端会打印三个地址；浏览器打开前端即可。停止：`Ctrl+C`。
+推荐用 conda（本机已可建环境名 `finsight`）：
+
+```bash
+conda activate finsight
+cd /path/to/FinSight
+python scripts/start.py
+```
+
+启动后终端会打印三个地址；浏览器打开前端即可。停止：`Ctrl+C`。开发热重载可设 `FINSIGHT_RELOAD=1`。
 
 | 入口 | 地址 |
 | --- | --- |
