@@ -44,7 +44,7 @@
         <div class="case-meta">
           <p>案件编号</p>
           <strong id="case-id">CN-2024-041</strong>
-          <span>历史行情切片 · 同屏双人局</span>
+          <span>预设行情切片 · 同屏双人局</span>
         </div>
 
         <nav class="round-list" aria-label="回合进度">
@@ -179,15 +179,17 @@
             <fieldset>
               <legend>账户要怎么做</legend>
               <div class="choice-row action-row">
-                <label><input type="radio" name="action" value="buy" checked /><span>买入 ¥20</span></label>
-                <label><input type="radio" name="action" value="sell" /><span>卖出一笔</span></label>
+                <label><input type="radio" name="action" value="buy" checked /><span>买入</span></label>
+                <label><input type="radio" name="action" value="sell" /><span>卖出</span></label>
                 <label><input type="radio" name="action" value="hold" /><span>持有</span></label>
               </div>
             </fieldset>
 
             <label class="stock-select-label" for="stock-select">本次操作标的</label>
             <select id="stock-select" name="stock"></select>
-            <p id="action-hint" class="action-hint">买入会从现金中划出固定 ¥20，形成一笔独立仓位。</p>
+            <label class="stock-select-label" for="trade-quantity">买卖数量（股）</label>
+            <input id="trade-quantity" class="trade-quantity" name="quantity" type="number" min="100" step="100" value="100" inputmode="numeric" />
+            <p id="action-hint" class="action-hint">请输入股数。买入须为 100 股的整数倍。</p>
             <fieldset class="duel-fieldset">
               <legend>要不要发起交锋？</legend>
               <p id="duel-hint" class="duel-hint">本局还有 3 次下战书。猜测不同且有人下战书时，猜对者获得 1 枚交锋章。</p>

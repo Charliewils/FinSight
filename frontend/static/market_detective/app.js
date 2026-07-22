@@ -72,6 +72,8 @@ const CASE_PACKS = [
 
 const MAX_CHALLENGES = 3;
 const MAX_DUEL_POINTS = 6;
+const STARTING_CASH = 100000;
+const LOT_SIZE = 100;
 
 const els = {
   lobbyScreen: document.querySelector("#lobby-screen"), lobbyForm: document.querySelector("#lobby-form"), playerAInput: document.querySelector("#player-a-input"), playerBInput: document.querySelector("#player-b-input"), playerBField: document.querySelector("#player-b-field"), packSelect: document.querySelector("#pack-select"), opponentSelect: document.querySelector("#opponent-select"), aiProfileField: document.querySelector("#ai-profile-field"), aiProfileSelect: document.querySelector("#ai-profile-select"), lobbyHelper: document.querySelector("#lobby-helper"), localRecordList: document.querySelector("#local-record-list"),
@@ -79,7 +81,7 @@ const els = {
   roundList: document.querySelector("#round-list"), roundLabel: document.querySelector("#round-label"), phaseLabel: document.querySelector("#phase-label"),
   stockName: document.querySelector("#stock-name"), sectorLabel: document.querySelector("#sector-label"), eventTitle: document.querySelector("#event-title"), eventCopy: document.querySelector("#event-copy"), marketNote: document.querySelector("#market-note"), quotePrice: document.querySelector("#quote-price"), quoteChange: document.querySelector("#quote-change"),
   priceChart: document.querySelector("#price-chart"), strengthChart: document.querySelector("#strength-chart"), clueList: document.querySelector("#clue-list"), marketBoardList: document.querySelector("#market-board-list"), caseTarget: document.querySelector("#case-target"), openTurn: document.querySelector("#open-turn"), actionHeading: document.querySelector("#action-heading"), actionDetail: document.querySelector("#action-detail"),
-  turnScreen: document.querySelector("#turn-screen"), turnBadge: document.querySelector("#turn-badge"), turnOverline: document.querySelector("#turn-overline"), backToBoard: document.querySelector("#back-to-board"), decisionForm: document.querySelector("#decision-form"), stockSelect: document.querySelector("#stock-select"), actionHint: document.querySelector("#action-hint"), lockDecision: document.querySelector("#lock-decision"),
+  turnScreen: document.querySelector("#turn-screen"), turnBadge: document.querySelector("#turn-badge"), turnOverline: document.querySelector("#turn-overline"), backToBoard: document.querySelector("#back-to-board"), decisionForm: document.querySelector("#decision-form"), stockSelect: document.querySelector("#stock-select"), tradeQuantity: document.querySelector("#trade-quantity"), actionHint: document.querySelector("#action-hint"), lockDecision: document.querySelector("#lock-decision"),
   settlementScreen: document.querySelector("#settlement-screen"), settlementTitle: document.querySelector("#settlement-title"), actualOutcome: document.querySelector("#actual-outcome"), revealChart: document.querySelector("#reveal-chart"), settlementComparison: document.querySelector("#settlement-comparison"), settlementExplanation: document.querySelector("#settlement-explanation"), nextRound: document.querySelector("#next-round"),
   finalScreen: document.querySelector("#final-screen"), winnerTitle: document.querySelector("#winner-title"), winnerCopy: document.querySelector("#winner-copy"), finalScoreboard: document.querySelector("#final-scoreboard"), restartGame: document.querySelector("#restart-game"), returnLobby: document.querySelector("#return-lobby"),
   valueA: document.querySelector("#value-a"), valueB: document.querySelector("#value-b"), portfolioA: document.querySelector("#portfolio-a"), portfolioB: document.querySelector("#portfolio-b"), duelA: document.querySelector("#duel-a"), duelB: document.querySelector("#duel-b"),
@@ -88,7 +90,7 @@ const els = {
 
 let state;
 
-function freshPlayer(name) { return { name, cash: 100, lots: [], predictions: [], decisions: [], duelPoints: 0, challengesLeft: MAX_CHALLENGES }; }
+function freshPlayer(name) { return { name, cash: STARTING_CASH, lots: [], predictions: [], decisions: [], duelPoints: 0, challengesLeft: MAX_CHALLENGES }; }
 function packById(id) { return CASE_PACKS.find((pack) => pack.id === id) || CASE_PACKS[0]; }
 function initialState(options = {}) {
   const pack = packById(options.packId);
@@ -110,7 +112,7 @@ function renderRoundList() {
 function renderPlayers() {
   state.players.forEach((player, index) => {
     const value = portfolioValue(player);
-    const labels = player.lots.map((lot) => `${stockById(lot.stock).name} ${formatMoney(lot.units * state.prices[lot.stock])}`);
+    const labels = player.lots.map((lot) => `${stockById(lot.stock).name} ${lot.units} 股 · ${formatMoney(lot.units * state.prices[lot.stock])}`);
     (index === 0 ? els.valueA : els.valueB).textContent = formatMoney(value);
     (index === 0 ? els.portfolioA : els.portfolioB).textContent = labels.length ? `现金 ${formatMoney(player.cash)} · ${labels.join(" / ")}` : `现金 ${formatMoney(player.cash)}`;
     const duelScore = Math.min(player.duelPoints, MAX_DUEL_POINTS) / MAX_DUEL_POINTS * 10;
@@ -151,7 +153,7 @@ function drawStrengthChart(canvas, scenario) {
 
 function renderScenario() {
   const scenario = currentScenario(); const targetStock = stockById(scenario.stock); const stock = stockById(state.focusStock); const path = marketPath(stock.id); const quoteChange = (path.at(-1) - path.at(-2)) / path.at(-2); const focusedTarget = stock.id === targetStock.id;
-  els.roundLabel.textContent = `第 ${state.round + 1} / ${state.pack.scenarios.length} 回合`; els.phaseLabel.textContent = "公共线索已展开"; els.caseId.textContent = state.pack.caseId; els.stockName.textContent = `查看中 · ${stock.code} · ${stock.name}`; els.sectorLabel.textContent = `${stock.sector}行业`; els.eventTitle.textContent = focusedTarget ? scenario.title : `${stock.name} 的价格轨迹`; els.eventCopy.textContent = focusedTarget ? scenario.event : "这只股票可自由交易。查看过去走势，再决定是否把它放进你的组合。"; els.marketNote.textContent = focusedTarget ? scenario.note : "案件目标以外的股票不参与本回合猜测，但会按同一段历史行情结算。"; els.quotePrice.textContent = path.at(-1).toFixed(2); els.quoteChange.textContent = percent(quoteChange); els.quoteChange.className = quoteChange >= 0 ? "positive" : "negative"; els.caseTarget.textContent = `案件目标 · ${targetStock.name}`;
+  els.roundLabel.textContent = `第 ${state.round + 1} / ${state.pack.scenarios.length} 回合`; els.phaseLabel.textContent = "公共线索已展开"; els.caseId.textContent = state.pack.caseId; els.stockName.textContent = `查看中 · ${stock.code} · ${stock.name}`; els.sectorLabel.textContent = `${stock.sector}行业`; els.eventTitle.textContent = focusedTarget ? scenario.title : `${stock.name} 的价格轨迹`; els.eventCopy.textContent = focusedTarget ? scenario.event : "这只股票可自由交易。查看过去走势，再决定是否把它放进你的组合。"; els.marketNote.textContent = focusedTarget ? scenario.note : "案件目标以外的股票不参与本回合猜测，但会按同一段预设行情结算。"; els.quotePrice.textContent = path.at(-1).toFixed(2); els.quoteChange.textContent = percent(quoteChange); els.quoteChange.className = quoteChange >= 0 ? "positive" : "negative"; els.caseTarget.textContent = `案件目标 · ${targetStock.name}`;
   drawLineChart(els.priceChart, path, stock.color, false, futurePrices(stock.id, scenario)); drawStrengthChart(els.strengthChart, scenario); renderRoundList(); renderPlayers(); renderMarketBoard(path);
   els.clueList.innerHTML = scenario.clues.map((clue, index) => `<article class="clue-card clue-${index + 1}"><span class="clue-icon" aria-hidden="true">${clue.icon}</span><div><p>${clue.label}</p><strong>${clue.text}</strong></div></article>`).join("");
   updateActionCopy();
@@ -181,14 +183,15 @@ function openTurn() {
     els.decisionForm.querySelector(`input[name="forecast"][value="${draft.forecast}"]`).checked = true;
     els.decisionForm.querySelector(`input[name="action"][value="${draft.action}"]`).checked = true;
     els.stockSelect.value = draft.stock;
+    els.tradeQuantity.value = draft.quantity;
     els.duelToggle.checked = draft.challenge;
-  } else els.duelToggle.checked = false;
+  } else { els.tradeQuantity.value = LOT_SIZE; els.duelToggle.checked = false; }
   refreshDecisionControls(player);
 }
 
 function readDraft() {
   const form = new FormData(els.decisionForm);
-  return { forecast: form.get("forecast"), action: form.get("action"), stock: form.get("stock"), challenge: form.get("duel") === "challenge" };
+  return { forecast: form.get("forecast"), action: form.get("action"), stock: form.get("stock"), quantity: Number(form.get("quantity")), challenge: form.get("duel") === "challenge" };
 }
 
 function saveDraft() { state.drafts[state.turn] = readDraft(); }
@@ -199,21 +202,43 @@ function returnToBoard() {
   renderScenario();
 }
 
+function ownedUnits(player, stockId) { return player.lots.filter((lot) => lot.stock === stockId).reduce((sum, lot) => sum + lot.units, 0); }
+
+function tradeError(player, action, stockId, quantity) {
+  if (action === "hold") return "";
+  if (!Number.isInteger(quantity) || quantity < LOT_SIZE || quantity % LOT_SIZE !== 0) return `请输入不少于 ${LOT_SIZE} 股、且为 ${LOT_SIZE} 股整数倍的数量。`;
+  const stock = stockById(stockId);
+  if (action === "buy") {
+    const cost = stock.price * quantity;
+    return player.cash >= cost ? "" : `可用资金不足。买入 ${quantity} 股需要 ${formatMoney(cost)}。`;
+  }
+  const units = ownedUnits(player, stockId);
+  return units >= quantity ? "" : `当前仅持有 ${stock.name} ${units} 股，无法卖出 ${quantity} 股。`;
+}
+
 function refreshDecisionControls(player) {
-  const action = els.decisionForm.elements.action.value; const hasCash = player.cash >= 20; const hasLots = player.lots.length > 0;
-  const buy = els.decisionForm.querySelector('input[value="buy"]'); const sell = els.decisionForm.querySelector('input[value="sell"]'); buy.disabled = !hasCash; sell.disabled = !hasLots;
-  if (action === "sell" && !hasLots) { els.decisionForm.querySelector('input[value="hold"]').checked = true; }
-  if (action === "buy" && !hasCash) { els.decisionForm.querySelector('input[value="hold"]').checked = true; }
-  const selected = els.decisionForm.elements.action.value;
-  els.actionHint.textContent = selected === "buy" ? "买入会从现金中划出固定 ¥20，形成一笔独立仓位。" : selected === "sell" ? "卖出会按当前价格结算该股票最早的一笔持仓。" : "持有不会改变现金和股票仓位。";
+  const action = els.decisionForm.elements.action.value; const stockId = els.stockSelect.value; const price = state.prices[stockId]; const hasMinimumCash = player.cash >= price * LOT_SIZE; const hasLots = player.lots.length > 0;
+  const buy = els.decisionForm.querySelector('input[value="buy"]'); const sell = els.decisionForm.querySelector('input[value="sell"]'); buy.disabled = !hasMinimumCash; sell.disabled = !hasLots;
+  if (action === "sell" && !hasLots) els.decisionForm.querySelector('input[value="hold"]').checked = true;
+  if (action === "buy" && !hasMinimumCash) els.decisionForm.querySelector('input[value="hold"]').checked = true;
+  const selected = els.decisionForm.elements.action.value; const quantity = Number(els.tradeQuantity.value); const error = tradeError(player, selected, stockId, quantity);
+  els.tradeQuantity.disabled = selected === "hold";
+  if (selected === "buy") {
+    const cost = Number.isFinite(quantity) ? price * quantity : 0;
+    els.actionHint.textContent = error || `将以 ${formatMoney(price)} / 股买入 ${quantity} 股，共 ${formatMoney(cost)}。买入须为 100 股的整数倍。`;
+  } else if (selected === "sell") {
+    els.actionHint.textContent = error || `将以 ${formatMoney(price)} / 股卖出 ${quantity} 股，预计收回 ${formatMoney(price * quantity)}。`;
+  } else els.actionHint.textContent = "持有不会改变现金和股票仓位。";
+  els.lockDecision.disabled = Boolean(error);
   els.duelToggle.disabled = player.challengesLeft === 0;
   if (player.challengesLeft === 0) els.duelToggle.checked = false;
   els.duelHint.textContent = player.challengesLeft > 0 ? `本局还有 ${player.challengesLeft} 次下战书。猜测不同且有人下战书时，猜对者获得 1 枚交锋章，最多 6 枚换 10 分。` : "你的下战书已用完，仍可以正常猜走势和操作。";
 }
 
 function recordDecision(event) {
-  event.preventDefault(); const form = new FormData(els.decisionForm); const player = state.players[state.turn]; const action = form.get("action"); const stock = form.get("stock");
-  state.decisions[state.turn] = { forecast: form.get("forecast"), action, stock, challenge: form.get("duel") === "challenge" };
+  event.preventDefault(); const form = new FormData(els.decisionForm); const player = state.players[state.turn]; const action = form.get("action"); const stock = form.get("stock"); const quantity = action === "hold" ? 0 : Number(form.get("quantity"));
+  if (tradeError(player, action, stock, quantity)) { refreshDecisionControls(player); return; }
+  state.decisions[state.turn] = { forecast: form.get("forecast"), action, stock, quantity, challenge: form.get("duel") === "challenge" };
   delete state.drafts[state.turn];
   els.turnScreen.classList.add("hidden");
   if (state.turn === 0) { state.turn = 1; updateActionCopy(); } else { settleRound(); }
@@ -226,14 +251,24 @@ function momentumForecast() {
 
 function recordAiDecision() {
   const profile = state.aiProfile; const momentum = momentumForecast(); const forecast = profile === "contrarian" ? (momentum === "up" ? "down" : momentum === "down" ? "up" : "flat") : momentum;
-  const player = state.players[1]; const action = forecast === "up" && player.cash >= 20 ? "buy" : "hold";
-  state.decisions[1] = { forecast, action, stock: currentScenario().stock, challenge: profile === "momentum" && forecast !== "flat" && player.challengesLeft > 0 };
+  const player = state.players[1]; const stock = currentScenario().stock; const action = forecast === "up" && player.cash >= state.prices[stock] * LOT_SIZE ? "buy" : "hold";
+  state.decisions[1] = { forecast, action, stock, quantity: action === "buy" ? LOT_SIZE : 0, challenge: profile === "momentum" && forecast !== "flat" && player.challengesLeft > 0 };
   settleRound();
 }
 
 function executeAction(player, decision) {
-  if (decision.action === "buy" && player.cash >= 20) { player.cash -= 20; player.lots.push({ stock: decision.stock, units: 20 / state.prices[decision.stock] }); }
-  if (decision.action === "sell") { const lotIndex = player.lots.findIndex((lot) => lot.stock === decision.stock); if (lotIndex >= 0) { const [lot] = player.lots.splice(lotIndex, 1); player.cash += lot.units * state.prices[lot.stock]; } }
+  const quantity = decision.quantity || 0; const price = state.prices[decision.stock];
+  if (tradeError(player, decision.action, decision.stock, quantity)) return;
+  if (decision.action === "buy") { player.cash -= price * quantity; player.lots.push({ stock: decision.stock, units: quantity }); }
+  if (decision.action === "sell") {
+    let remaining = quantity;
+    player.lots = player.lots.flatMap((lot) => {
+      if (lot.stock !== decision.stock || remaining === 0) return [lot];
+      const sold = Math.min(lot.units, remaining); remaining -= sold;
+      return lot.units === sold ? [] : [{ ...lot, units: lot.units - sold }];
+    });
+    player.cash += price * quantity;
+  }
 }
 
 function outcomeLabel(returnValue) { return returnValue > .015 ? "上涨" : returnValue < -.015 ? "下跌" : "震荡"; }
@@ -264,12 +299,12 @@ function settleRound() {
   const duel = resolveDuel(actual);
   Object.entries(scenario.changes).forEach(([id, change]) => { state.prices[id] *= 1 + change; });
   renderPlayers(); els.phaseLabel.textContent = "走势已揭示"; els.settlementScreen.classList.remove("hidden"); els.settlementTitle.textContent = `${targetStock.name} 后续走势已揭示`; els.actualOutcome.textContent = `${actual} ${percent(scenario.outcome)}`; els.actualOutcome.className = `outcome-badge ${scenario.outcome >= 0 ? "positive" : "negative"}`; drawLineChart(els.revealChart, revealPath, targetStock.color, true, revealFuture);
-  els.settlementComparison.innerHTML = `${state.players.map((player, index) => { const decision = player.decisions.at(-1); return `<div class="comparison-row"><span>侦探 ${index === 0 ? "A" : "B"} · 猜 ${forecastValue(decision.forecast)}</span><strong class="${decision.correct ? "correct" : "wrong"}">${decision.correct ? "猜中了" : "没猜中"}</strong></div><div class="comparison-row"><span>账户操作</span><strong>${decision.action === "buy" ? "买入" : decision.action === "sell" ? "卖出" : "持有"} · ${stockById(decision.stock).name}</strong></div>`; }).join("")}<div class="duel-result ${duel.active ? "active" : ""}"><span>观点交锋</span><strong>${duel.summary}</strong></div>`;
+  els.settlementComparison.innerHTML = `${state.players.map((player, index) => { const decision = player.decisions.at(-1); const actionLabel = decision.action === "buy" ? "买入" : decision.action === "sell" ? "卖出" : "持有"; const tradeLabel = decision.action === "hold" ? "不调整仓位" : `${stockById(decision.stock).name} ${decision.quantity} 股`; return `<div class="comparison-row"><span>侦探 ${index === 0 ? "A" : "B"} · 猜 ${forecastValue(decision.forecast)}</span><strong class="${decision.correct ? "correct" : "wrong"}">${decision.correct ? "猜中了" : "没猜中"}</strong></div><div class="comparison-row"><span>账户操作</span><strong>${actionLabel} · ${tradeLabel}</strong></div>`; }).join("")}<div class="duel-result ${duel.active ? "active" : ""}"><span>观点交锋</span><strong>${duel.summary}</strong></div>`;
   els.settlementExplanation.textContent = scenario.explanation; els.nextRound.textContent = state.round === 5 ? "查看结案报告" : "进入下一回合";
 }
 
 function finalScore(player) {
-  const returnRate = (portfolioValue(player) - 100) / 100; const returnScore = Math.max(0, Math.min(65, ((returnRate + .15) / .30) * 65)); const accuracy = player.predictions.filter(Boolean).length / state.pack.scenarios.length; const accuracyScore = accuracy * 25; const duelScore = Math.min(player.duelPoints, MAX_DUEL_POINTS) / MAX_DUEL_POINTS * 10;
+  const returnRate = (portfolioValue(player) - STARTING_CASH) / STARTING_CASH; const returnScore = Math.max(0, Math.min(65, ((returnRate + .15) / .30) * 65)); const accuracy = player.predictions.filter(Boolean).length / state.pack.scenarios.length; const accuracyScore = accuracy * 25; const duelScore = Math.min(player.duelPoints, MAX_DUEL_POINTS) / MAX_DUEL_POINTS * 10;
   return { total: returnScore + accuracyScore + duelScore, returnRate, returnScore, accuracy, accuracyScore, duelScore, value: portfolioValue(player) };
 }
 
@@ -320,7 +355,9 @@ function beginFromLobby(event) {
 }
 
 els.openTurn.addEventListener("click", openTurn);
-els.decisionForm.addEventListener("change", () => { refreshDecisionControls(state.players[state.turn]); saveDraft(); });
+function syncDecisionForm() { refreshDecisionControls(state.players[state.turn]); saveDraft(); }
+els.decisionForm.addEventListener("input", syncDecisionForm);
+els.decisionForm.addEventListener("change", syncDecisionForm);
 els.decisionForm.addEventListener("submit", recordDecision);
 els.backToBoard.addEventListener("click", returnToBoard);
 els.nextRound.addEventListener("click", nextRound);
