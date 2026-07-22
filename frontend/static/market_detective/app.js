@@ -6,12 +6,12 @@ const STOCKS = [
 ];
 
 const SCENARIOS = [
-  { stock: "consumer", title: "量价背离，市场在等待方向确认", event: "消费刺激政策预期升温，市场正在重新评估可选消费板块。", note: "同期行业指数强于沪深市场，但个股尚未完成突破。", clues: [{ icon: "🛍️", label: "行业消息", text: "可选消费指数连续两日跑赢大盘，板块内已有多只股票同步走强。" }, { icon: "📦", label: "经营线索", text: "渠道调研显示，节假日前的新品补货节奏较上月加快。" }, { icon: "👀", label: "观察提醒", text: "股价接近前期高点，若没有持续放量，突破也可能失败。" }], privateA: "volume", privateB: "strength", outcome: 0.067, changes: { tech: 0.012, consumer: 0.067, health: -0.006, industry: 0.014 }, explanation: "成交量在低位放大，且消费行业指数同步走强。政策预期并不保证上涨，但当价格突破前高后，趋势确认度随之提高。" },
-  { stock: "industry", title: "成本上行，制造企业的分化开始显现", event: "上游原材料报价连续走高，市场开始关注制造企业的成本传导能力。", note: "目标股跑输行业指数，但其成交量没有明显萎缩。", clues: [{ icon: "⛓️", label: "上游价格", text: "核心原材料现货报价连续三周上行，短期内尚未出现松动。" }, { icon: "🏭", label: "公司情况", text: "公司此前没有披露长期锁价安排，成本端弹性可能偏弱。" }, { icon: "📉", label: "市场反应", text: "同行业中具备议价能力的公司跌幅较小，资金开始主动分化。" }], privateA: "strength", privateB: "volume", outcome: -0.052, changes: { tech: 0.008, consumer: 0.011, health: 0.006, industry: -0.052 }, explanation: "行业整体承压时，个股相对强弱并不能完全抵消成本风险。后续价格下探说明市场更在意利润率，而非短期的成交活跃。" },
-  { stock: "health", title: "高位缩量，利好是否已经被提前计价", event: "创新药领域披露积极临床进展，相关板块开盘走强。", note: "目标股此前已连续上涨，当前换手率低于五日均值。", clues: [{ icon: "🧪", label: "事件本身", text: "临床进展符合市场此前预期，并非超出预期的重大结果。" }, { icon: "📈", label: "此前走势", text: "目标股在公告前十个交易日已累计上涨，市场可能提前交易了部分利好。" }, { icon: "🔍", label: "交易线索", text: "开盘冲高后成交没有继续放大，短线买盘的持续性需要观察。" }], privateA: "volume", privateB: "trend", outcome: -0.012, changes: { tech: -0.003, consumer: 0.005, health: -0.012, industry: 0.002 }, explanation: "好消息出现后没有形成持续放量，说明部分预期可能已经体现在此前涨幅中。震荡判断同样有效，不应把所有利好直接等同于继续上涨。" },
-  { stock: "tech", title: "突破前高，行业资金是否形成共振", event: "算力需求预期改善，科技板块成交额明显增加。", note: "目标股站上 20 日均线，但距离前期高点仍有空间。", clues: [{ icon: "⚙️", label: "产业线索", text: "多家上下游厂商给出积极的订单指引，需求改善并非单一公司现象。" }, { icon: "🌊", label: "板块节奏", text: "科技指数同步放量上行，说明资金不是只押注一只热门股票。" }, { icon: "🚦", label: "位置提醒", text: "价格虽已站上均线，但还未触及前期密集成交区，仍需防范冲高回落。" }], privateA: "trend", privateB: "strength", outcome: 0.043, changes: { tech: 0.043, consumer: -0.004, health: 0.007, industry: 0.009 }, explanation: "价格突破均线后，行业指数也同步转强。趋势和行业共振同时出现，会比单独观察一根阳线更有参考价值。" },
-  { stock: "consumer", title: "热度急升，短线资金正在重新排序", event: "热门消费题材登上讨论榜，盘中波动显著放大。", note: "价格大幅波动，但行业指数没有同步走强。", clues: [{ icon: "🔥", label: "热度线索", text: "讨论量快速冲高，但话题主要集中在少数概念标签，缺少基本面新增信息。" }, { icon: "🧭", label: "板块对比", text: "同类公司涨跌分化明显，行业指数没有跟随目标股一起走高。" }, { icon: "⏳", label: "时间线", text: "过去两日已经出现连续拉升，短线获利盘可能在等待退出时机。" }], privateA: "strength", privateB: "trend", outcome: -0.035, changes: { tech: 0.014, consumer: -0.035, health: 0.004, industry: 0.006 }, explanation: "个股热度与行业共振不一致时，需要警惕拥挤交易。高波动并不代表高确定性，价格回落也会放大集中持仓的影响。" },
-  { stock: "industry", title: "订单线索出现，市场开始重估制造景气", event: "多家产业链公司披露订单改善，资金重新关注设备更新方向。", note: "目标股成交量温和上升，股价仍处于箱体上沿附近。", clues: [{ icon: "📬", label: "订单信息", text: "产业链多个环节提到排产改善，订单线索来自不同公司而非单一公告。" }, { icon: "🧩", label: "图形信号", text: "价格多次测试箱体上沿未跌破，低点逐步抬高。" }, { icon: "🌱", label: "量能状态", text: "成交量温和增加，没有出现高位突然放巨量的拥挤迹象。" }], privateA: "trend", privateB: "volume", outcome: 0.028, changes: { tech: 0.006, consumer: 0.004, health: -0.003, industry: 0.028 }, explanation: "订单改善提供了基本面背景，温和放量配合箱体突破形成较稳的趋势信号。相比单日大涨，持续但不失控的量能更容易支持后续走势。" },
+  { stock: "consumer", title: "热度升温，价格却卡在关口", event: "大家开始期待消费回暖，同类公司的关注度也在上升。", note: "同类公司整体表现不错，但这只股票还没真正越过前面的高点。", clues: [{ icon: "🛍️", label: "行业消息", text: "消费类公司连续两天比大盘更强，板块里不只一只股票在上涨。" }, { icon: "📦", label: "经营线索", text: "渠道观察到，节日前的新品补货比上个月更快。" }, { icon: "👀", label: "观察提醒", text: "价格接近前高，如果买卖热度没有继续上来，冲关也可能失败。" }], privateA: "volume", privateB: "strength", outcome: 0.067, changes: { tech: 0.012, consumer: 0.067, health: -0.006, industry: 0.014 }, explanation: "买卖热度从低位变高，同类公司的表现也变强。单靠消息不能保证上涨，但价格越过前高后，向上的信号更清楚了。" },
+  { stock: "industry", title: "成本变高，制造公司开始分化", event: "原材料越来越贵，大家开始比较哪家公司更能扛住成本。", note: "目标股比同类公司弱一点，但买卖热度没有明显下降。", clues: [{ icon: "⛓️", label: "原材料价格", text: "关键原材料已经连续三周涨价，暂时没有松动迹象。" }, { icon: "🏭", label: "公司情况", text: "公司没有提前锁定原材料价格，成本上涨会更快影响利润。" }, { icon: "📉", label: "市场反应", text: "更能提价的同类公司跌得较少，买家已经开始区别对待。" }], privateA: "strength", privateB: "volume", outcome: -0.052, changes: { tech: 0.008, consumer: 0.011, health: 0.006, industry: -0.052 }, explanation: "整个行业都不轻松时，这只股票比同类公司弱的信号更重要。之后价格下探，说明市场更担心它能不能守住利润。" },
+  { stock: "health", title: "好消息来了，热度却在降温", event: "医药公司公布了不错的研究进展，开盘时相关股票都走强。", note: "这只股票之前已经涨了一段，今天的买卖热度比最近几天低。", clues: [{ icon: "🧪", label: "消息本身", text: "结果符合大家原本的期待，不是意外的大惊喜。" }, { icon: "📈", label: "此前走势", text: "消息公布前十天，价格已经连续上涨，很多人可能提前买过了。" }, { icon: "🔍", label: "交易线索", text: "开盘冲高后，买卖热度没有继续变高，追买的人不多。" }], privateA: "volume", privateB: "trend", outcome: -0.012, changes: { tech: -0.003, consumer: 0.005, health: -0.012, industry: 0.002 }, explanation: "好消息出现后，买卖热度没有跟上，说明一部分期待已经反映在之前的涨幅里。遇到这种情况，横盘也是完全合理的答案。" },
+  { stock: "tech", title: "价格走强，同行有没有一起支持", event: "科技需求变好，科技类股票的买卖明显变多。", note: "目标股站上了最近平均价格，但离此前高点还有一段距离。", clues: [{ icon: "⚙️", label: "产业线索", text: "多家上下游公司都提到订单变好，不是一家公司自己的故事。" }, { icon: "🌊", label: "板块节奏", text: "科技类股票一起走强，说明大家不是只在追这一只热门股。" }, { icon: "🚦", label: "位置提醒", text: "价格虽然超过了平均线，但还要小心短暂冲高后回落。" }], privateA: "trend", privateB: "strength", outcome: 0.043, changes: { tech: 0.043, consumer: -0.004, health: 0.007, industry: 0.009 }, explanation: "价格走到平均线上方，同类公司也一起变强。两个信号同时出现，比只看一天上涨更值得参考。" },
+  { stock: "consumer", title: "讨论火热，同行却没跟上", event: "消费题材突然上了热榜，盘中价格上下波动很大。", note: "价格动得很厉害，但同类公司没有一起变强。", clues: [{ icon: "🔥", label: "热度线索", text: "讨论量一下变高，但话题集中在少数概念，没有新的经营消息。" }, { icon: "🧭", label: "同类对比", text: "类似公司涨跌不一，整体没有跟着目标股上涨。" }, { icon: "⏳", label: "时间线", text: "过去两天已经连续拉升，之前买入的人可能想趁机卖掉。" }], privateA: "strength", privateB: "trend", outcome: -0.035, changes: { tech: 0.014, consumer: -0.035, health: 0.004, industry: 0.006 }, explanation: "只有一只股票很热、同类公司没有跟上时，要小心热度来得快去得也快。波动大不代表更容易猜对。" },
+  { stock: "industry", title: "订单增加，价格正在试探新高", event: "多个制造环节都说订单变多，大家又开始关注设备更新。", note: "买卖热度在慢慢提高，价格停在最近几个月的高点附近。", clues: [{ icon: "📬", label: "订单信息", text: "产业链不同公司的排产都在改善，不是一条孤立消息。" }, { icon: "🧩", label: "价格信号", text: "价格多次碰到高点都没大跌，每次回落的位置也更高。" }, { icon: "🌱", label: "热度状态", text: "买卖热度慢慢增加，没有突然挤进来一大批短线买家。" }], privateA: "trend", privateB: "volume", outcome: 0.028, changes: { tech: 0.006, consumer: 0.004, health: -0.003, industry: 0.028 }, explanation: "订单变多给了价格一个理由，买卖热度稳定上升又给了它支持。比起突然大涨，慢慢变强的信号往往更可靠。" },
 ];
 
 const PRICE_PATHS = {
@@ -21,28 +21,90 @@ const PRICE_PATHS = {
   tech: [29.6, 29.34, 29.78, 29.94, 30.12, 30.04, 30.6, 30.46, 30.82, 31.16, 31.38, 31.04, 31.55, 31.78, 31.56, 31.9, 32.12, 32.36, 32.18, 32.8],
 };
 
+const EVIDENCE = {
+  volume: {
+    label: "交易热度",
+    title: "交易热度",
+    copy: "这张图表示每天有多少人在买卖。热度变高时，看看价格有没有一起走强，别把一次突然变热当成持续上涨。",
+  },
+  strength: {
+    label: "表现对比",
+    title: "和同类公司的表现对比",
+    copy: "这张图把目标股票和同类公司放在一起看。如果只有它自己上涨、同类公司没跟上，后续变化通常会更不稳定。",
+  },
+  trend: {
+    label: "价格轨迹",
+    title: "价格轨迹",
+    copy: "这张图标出价格最近的方向和平均价格线。价格向上不等于现在就该追，先看它离前高还有多远。",
+  },
+};
+
+const AI_PROFILES = {
+  steady: { name: "沈砚", label: "稳健派", description: "只在走势清晰时买入，很少下战书。" },
+  momentum: { name: "周既明", label: "趋势派", description: "跟随近期方向，有把握时会主动交锋。" },
+  contrarian: { name: "白南枝", label: "逆向派", description: "喜欢反着热度走，擅长制造分歧。" },
+};
+
+function cloneScenario(scenario, patch) {
+  return { ...scenario, ...patch, changes: { ...scenario.changes, ...(patch.changes || {}) } };
+}
+
+function makePack(id, label, caseId, titles, outcomes) {
+  return {
+    id, label, caseId,
+    scenarios: SCENARIOS.map((scenario, index) => {
+      const outcome = outcomes[index];
+      return cloneScenario(scenario, {
+        title: titles[index],
+        outcome,
+        changes: { [scenario.stock]: outcome },
+        note: `${scenario.note} 这是一段${label}中的公开价格记录。`,
+      });
+    }),
+  };
+}
+
+const CASE_PACKS = [
+  { id: "recovery", label: "复苏期 · 消费回暖", caseId: "CN-2024-041", scenarios: SCENARIOS },
+  makePack("swing", "高波动期", "CN-2022-118", ["情绪急转，价格开始来回摆动", "成本压力下，市场更挑剔", "好消息未能稳住热度", "科技回暖，但分歧仍在", "题材很热，跟随者不多", "订单出现，市场先看兑现"], [0.021, -0.071, 0.008, 0.056, -0.062, 0.013]),
+  makePack("rotation", "行业轮动期", "CN-2021-306", ["消费转暖，资金是否愿意跟随", "制造走弱，市场寻找防守方向", "医药回升，热度能否持续", "科技接棒，价格先行一步", "消费降温，其他行业更受青睐", "制造回归，订单成为关键线索"], [0.036, -0.024, 0.041, 0.018, -0.011, 0.052]),
+];
+
+const MAX_CHALLENGES = 3;
+const MAX_DUEL_POINTS = 6;
+
 const els = {
+  lobbyScreen: document.querySelector("#lobby-screen"), lobbyForm: document.querySelector("#lobby-form"), playerAInput: document.querySelector("#player-a-input"), playerBInput: document.querySelector("#player-b-input"), playerBField: document.querySelector("#player-b-field"), packSelect: document.querySelector("#pack-select"), opponentSelect: document.querySelector("#opponent-select"), aiProfileField: document.querySelector("#ai-profile-field"), aiProfileSelect: document.querySelector("#ai-profile-select"), lobbyHelper: document.querySelector("#lobby-helper"), localRecordList: document.querySelector("#local-record-list"),
+  caseId: document.querySelector("#case-id"), playerAName: document.querySelector("#player-a-name"), playerBName: document.querySelector("#player-b-name"),
   roundList: document.querySelector("#round-list"), roundLabel: document.querySelector("#round-label"), phaseLabel: document.querySelector("#phase-label"),
   stockName: document.querySelector("#stock-name"), sectorLabel: document.querySelector("#sector-label"), eventTitle: document.querySelector("#event-title"), eventCopy: document.querySelector("#event-copy"), marketNote: document.querySelector("#market-note"), quotePrice: document.querySelector("#quote-price"), quoteChange: document.querySelector("#quote-change"),
-  priceChart: document.querySelector("#price-chart"), strengthChart: document.querySelector("#strength-chart"), clueList: document.querySelector("#clue-list"), openTurn: document.querySelector("#open-turn"), actionHeading: document.querySelector("#action-heading"), actionDetail: document.querySelector("#action-detail"),
-  turnScreen: document.querySelector("#turn-screen"), turnBadge: document.querySelector("#turn-badge"), turnOverline: document.querySelector("#turn-overline"), privateEvidenceTag: document.querySelector("#private-evidence-tag"), privateTitle: document.querySelector("#private-title"), privateChart: document.querySelector("#private-chart"), privateCopy: document.querySelector("#private-copy"), decisionForm: document.querySelector("#decision-form"), stockSelect: document.querySelector("#stock-select"), actionHint: document.querySelector("#action-hint"), lockDecision: document.querySelector("#lock-decision"),
+  priceChart: document.querySelector("#price-chart"), strengthChart: document.querySelector("#strength-chart"), clueList: document.querySelector("#clue-list"), marketBoardList: document.querySelector("#market-board-list"), caseTarget: document.querySelector("#case-target"), openTurn: document.querySelector("#open-turn"), actionHeading: document.querySelector("#action-heading"), actionDetail: document.querySelector("#action-detail"),
+  turnScreen: document.querySelector("#turn-screen"), turnBadge: document.querySelector("#turn-badge"), turnOverline: document.querySelector("#turn-overline"), backToBoard: document.querySelector("#back-to-board"), decisionForm: document.querySelector("#decision-form"), stockSelect: document.querySelector("#stock-select"), actionHint: document.querySelector("#action-hint"), lockDecision: document.querySelector("#lock-decision"),
   settlementScreen: document.querySelector("#settlement-screen"), settlementTitle: document.querySelector("#settlement-title"), actualOutcome: document.querySelector("#actual-outcome"), revealChart: document.querySelector("#reveal-chart"), settlementComparison: document.querySelector("#settlement-comparison"), settlementExplanation: document.querySelector("#settlement-explanation"), nextRound: document.querySelector("#next-round"),
-  finalScreen: document.querySelector("#final-screen"), winnerTitle: document.querySelector("#winner-title"), winnerCopy: document.querySelector("#winner-copy"), finalScoreboard: document.querySelector("#final-scoreboard"), restartGame: document.querySelector("#restart-game"),
-  valueA: document.querySelector("#value-a"), valueB: document.querySelector("#value-b"), portfolioA: document.querySelector("#portfolio-a"), portfolioB: document.querySelector("#portfolio-b"),
+  finalScreen: document.querySelector("#final-screen"), winnerTitle: document.querySelector("#winner-title"), winnerCopy: document.querySelector("#winner-copy"), finalScoreboard: document.querySelector("#final-scoreboard"), restartGame: document.querySelector("#restart-game"), returnLobby: document.querySelector("#return-lobby"),
+  valueA: document.querySelector("#value-a"), valueB: document.querySelector("#value-b"), portfolioA: document.querySelector("#portfolio-a"), portfolioB: document.querySelector("#portfolio-b"), duelA: document.querySelector("#duel-a"), duelB: document.querySelector("#duel-b"),
+  duelToggle: document.querySelector("#duel-toggle"), duelHint: document.querySelector("#duel-hint"),
 };
 
 let state;
 
-function freshPlayer(name) { return { name, cash: 100, lots: [], predictions: [], decisions: [] }; }
-function initialState() { return { round: 0, turn: 0, decisions: {}, players: [freshPlayer("顾临川"), freshPlayer("林见微")], prices: Object.fromEntries(STOCKS.map((stock) => [stock.id, stock.price])) }; }
+function freshPlayer(name) { return { name, cash: 100, lots: [], predictions: [], decisions: [], duelPoints: 0, challengesLeft: MAX_CHALLENGES }; }
+function packById(id) { return CASE_PACKS.find((pack) => pack.id === id) || CASE_PACKS[0]; }
+function initialState(options = {}) {
+  const pack = packById(options.packId);
+  const aiProfile = options.aiProfile || "steady";
+  const opponentName = options.mode === "ai" ? `AI · ${AI_PROFILES[aiProfile].name}` : options.playerB || "林见微";
+  return { round: 0, turn: 0, decisions: {}, drafts: {}, players: [freshPlayer(options.playerA || "顾临川"), freshPlayer(opponentName)], prices: Object.fromEntries(STOCKS.map((stock) => [stock.id, stock.price])), pack, focusStock: pack.scenarios[0].stock, mode: options.mode || "friend", aiProfile };
+}
 function formatMoney(value) { return `¥${value.toFixed(2)}`; }
-function currentScenario() { return SCENARIOS[state.round]; }
+function currentScenario() { return state.pack.scenarios[state.round]; }
 function stockById(id) { return STOCKS.find((stock) => stock.id === id); }
 function portfolioValue(player) { return player.cash + player.lots.reduce((sum, lot) => sum + lot.units * state.prices[lot.stock], 0); }
 function percent(value) { return `${value >= 0 ? "+" : ""}${(value * 100).toFixed(2)}%`; }
+function marketPath(stockId) { const basePath = PRICE_PATHS[stockId]; const scale = state.prices[stockId] / basePath.at(-1); return basePath.map((value) => value * scale); }
 
 function renderRoundList() {
-  els.roundList.innerHTML = Array.from({ length: 6 }, (_, index) => `<li class="${index < state.round ? "done" : index === state.round ? "active" : ""}">回合 ${String(index + 1).padStart(2, "0")}</li>`).join("");
+  els.roundList.innerHTML = Array.from({ length: state.pack.scenarios.length }, (_, index) => `<li class="${index < state.round ? "done" : index === state.round ? "active" : ""}">回合 ${String(index + 1).padStart(2, "0")}</li>`).join("");
 }
 
 function renderPlayers() {
@@ -51,7 +113,11 @@ function renderPlayers() {
     const labels = player.lots.map((lot) => `${stockById(lot.stock).name} ${formatMoney(lot.units * state.prices[lot.stock])}`);
     (index === 0 ? els.valueA : els.valueB).textContent = formatMoney(value);
     (index === 0 ? els.portfolioA : els.portfolioB).textContent = labels.length ? `现金 ${formatMoney(player.cash)} · ${labels.join(" / ")}` : `现金 ${formatMoney(player.cash)}`;
+    const duelScore = Math.min(player.duelPoints, MAX_DUEL_POINTS) / MAX_DUEL_POINTS * 10;
+    (index === 0 ? els.duelA : els.duelB).textContent = `${player.duelPoints} 枚 · ${duelScore.toFixed(1)} 分`;
   });
+  els.playerAName.textContent = state.players[0].name;
+  els.playerBName.textContent = state.players[1].name;
 }
 
 function drawLineChart(canvas, values, color, reveal = false, future = []) {
@@ -80,30 +146,57 @@ function drawBars(canvas, values, color) {
 function drawStrengthChart(canvas, scenario) {
   const values = [0.9, 1.2, .7, 1.42, 1.05, 1.34, 1.22];
   drawLineChart(canvas, values, "#ed705c");
-  const ctx = canvas.getContext("2d"); const width = canvas.clientWidth || canvas.width; const height = canvas.clientHeight || canvas.height; ctx.fillStyle = "rgba(23,61,58,.62)"; ctx.font = "10px ui-monospace"; ctx.fillText("个股 / 行业相对强度", 12, height - 7);
+  const ctx = canvas.getContext("2d"); const width = canvas.clientWidth || canvas.width; const height = canvas.clientHeight || canvas.height; ctx.fillStyle = "rgba(23,61,58,.62)"; ctx.font = "10px ui-monospace"; ctx.fillText("目标股票和同类公司的表现对比", 12, height - 7);
 }
 
 function renderScenario() {
-  const scenario = currentScenario(); const stock = stockById(scenario.stock); const path = PRICE_PATHS[stock.id]; const quoteChange = (path.at(-1) - path.at(-2)) / path.at(-2);
-  els.roundLabel.textContent = `第 ${state.round + 1} / 6 回合`; els.phaseLabel.textContent = "案情研判中"; els.stockName.textContent = `${stock.code} · ${stock.name}`; els.sectorLabel.textContent = `${stock.sector}行业`; els.eventTitle.textContent = scenario.title; els.eventCopy.textContent = scenario.event; els.marketNote.textContent = scenario.note; els.quotePrice.textContent = path.at(-1).toFixed(2); els.quoteChange.textContent = percent(quoteChange); els.quoteChange.className = quoteChange >= 0 ? "positive" : "negative";
-  drawLineChart(els.priceChart, path, stock.color, false, futurePrices(stock.id, scenario)); drawStrengthChart(els.strengthChart, scenario); renderRoundList(); renderPlayers();
+  const scenario = currentScenario(); const targetStock = stockById(scenario.stock); const stock = stockById(state.focusStock); const path = marketPath(stock.id); const quoteChange = (path.at(-1) - path.at(-2)) / path.at(-2); const focusedTarget = stock.id === targetStock.id;
+  els.roundLabel.textContent = `第 ${state.round + 1} / ${state.pack.scenarios.length} 回合`; els.phaseLabel.textContent = "公共线索已展开"; els.caseId.textContent = state.pack.caseId; els.stockName.textContent = `查看中 · ${stock.code} · ${stock.name}`; els.sectorLabel.textContent = `${stock.sector}行业`; els.eventTitle.textContent = focusedTarget ? scenario.title : `${stock.name} 的价格轨迹`; els.eventCopy.textContent = focusedTarget ? scenario.event : "这只股票可自由交易。查看过去走势，再决定是否把它放进你的组合。"; els.marketNote.textContent = focusedTarget ? scenario.note : "案件目标以外的股票不参与本回合猜测，但会按同一段历史行情结算。"; els.quotePrice.textContent = path.at(-1).toFixed(2); els.quoteChange.textContent = percent(quoteChange); els.quoteChange.className = quoteChange >= 0 ? "positive" : "negative"; els.caseTarget.textContent = `案件目标 · ${targetStock.name}`;
+  drawLineChart(els.priceChart, path, stock.color, false, futurePrices(stock.id, scenario)); drawStrengthChart(els.strengthChart, scenario); renderRoundList(); renderPlayers(); renderMarketBoard(path);
   els.clueList.innerHTML = scenario.clues.map((clue, index) => `<article class="clue-card clue-${index + 1}"><span class="clue-icon" aria-hidden="true">${clue.icon}</span><div><p>${clue.label}</p><strong>${clue.text}</strong></div></article>`).join("");
   updateActionCopy();
 }
 
-function futurePrices(stockId, scenario) { const base = PRICE_PATHS[stockId].at(-1); const target = scenario.changes[stockId] ?? 0; return [base * (1 + target * .35), base * (1 + target * .7), base * (1 + target)]; }
+function renderMarketBoard() {
+  els.marketBoardList.innerHTML = STOCKS.map((stock) => {
+    const path = marketPath(stock.id); const change = (path.at(-1) - path.at(-2)) / path.at(-2); const active = stock.id === state.focusStock; const target = stock.id === currentScenario().stock;
+    return `<button class="market-stock ${active ? "active" : ""}" data-stock-id="${stock.id}" type="button"><span class="market-stock-title"><i style="background:${stock.color}"></i>${stock.name}${target ? "<em>案件</em>" : ""}</span><strong>${path.at(-1).toFixed(2)}</strong><small class="${change >= 0 ? "positive" : "negative"}">${percent(change)} · 查看走势</small></button>`;
+  }).join("");
+}
 
-function updateActionCopy() { const letter = state.turn === 0 ? "A" : "B"; els.actionHeading.textContent = `先由侦探 ${letter} 查看私密行情证物并锁定操作`; els.actionDetail.textContent = state.turn === 0 ? "双方提交后，系统才会揭示后续历史走势。" : "侦探 A 已锁定，侦探 B 的选择将决定本回合何时结算。"; els.openTurn.textContent = `侦探 ${letter} 开始研判`; }
+function futurePrices(stockId, scenario) { const base = state.prices[stockId]; const target = scenario.changes[stockId] ?? 0; return [base * (1 + target * .35), base * (1 + target * .7), base * (1 + target)]; }
+
+function updateActionCopy() {
+  if (state.mode === "ai" && state.turn === 1) { els.actionHeading.textContent = `${state.players[1].name} 正在整理判断`; els.actionDetail.textContent = "AI 会依据公开价格轨迹和自己的策略完成选择。"; els.openTurn.textContent = "揭开 AI 选择"; return; }
+  const letter = state.turn === 0 ? "A" : "B"; const hasDraft = Boolean(state.drafts[state.turn]); els.actionHeading.textContent = `侦探 ${letter} 封存选择`; els.actionDetail.textContent = hasDraft ? "你的选择已暂存。可以继续封存，或先切换股票回看行情。" : state.turn === 0 ? "公共线索已展开。侦探 A 先写下判断，封存后交给对手。" : "侦探 A 已封存。轮到侦探 B 选择，完成后立即结算。"; els.openTurn.textContent = `侦探 ${letter} ${hasDraft ? "继续封存" : "开始封存"}`; }
 
 function openTurn() {
-  const playerIndex = state.turn; const scenario = currentScenario(); const evidence = playerIndex === 0 ? scenario.privateA : scenario.privateB; const player = state.players[playerIndex];
-  els.turnScreen.classList.remove("hidden"); els.turnBadge.textContent = playerIndex === 0 ? "A" : "B"; els.turnOverline.textContent = `侦探 ${playerIndex === 0 ? "A" : "B"} 私密研判`; els.privateEvidenceTag.textContent = `私密证物 · ${evidence === "volume" ? "量能" : evidence === "strength" ? "行业强弱" : "趋势"}`;
-  const stock = stockById(scenario.stock);
-  if (evidence === "volume") { els.privateTitle.textContent = "量能证物"; els.privateCopy.textContent = "近几日的成交量变化已标注。观察放量是否伴随价格突破，避免把单次放量误判为持续趋势。"; drawBars(els.privateChart, [18, 25, 16, 29, 31, 22, 39, 44, 35, 47, 58, 52], stock.color); }
-  else if (evidence === "strength") { els.privateTitle.textContent = "行业强弱证物"; els.privateCopy.textContent = "目标股票与行业指数的强弱对比已展开。个股上涨若缺少行业共振，趋势的稳定性通常更低。"; drawStrengthChart(els.privateChart, scenario); }
-  else { els.privateTitle.textContent = "趋势证物"; els.privateCopy.textContent = "均线和价格轨迹已经标出。趋势向上并不等于立即追涨，需要同时考虑价格所处的位置。"; drawLineChart(els.privateChart, PRICE_PATHS[stock.id].slice(-12), stock.color); }
-  els.stockSelect.innerHTML = STOCKS.map((item) => `<option value="${item.id}">${item.code} · ${item.name}</option>`).join(""); els.stockSelect.value = scenario.stock;
+  if (state.mode === "ai" && state.turn === 1) { recordAiDecision(); return; }
+  const playerIndex = state.turn; const player = state.players[playerIndex];
+  els.turnScreen.classList.remove("hidden"); els.turnBadge.textContent = playerIndex === 0 ? "A" : "B"; els.turnOverline.textContent = `侦探 ${playerIndex === 0 ? "A" : "B"} 封存选择`;
+  const draft = state.drafts[playerIndex];
+  els.decisionForm.reset();
+  els.stockSelect.innerHTML = STOCKS.map((item) => `<option value="${item.id}">${item.code} · ${item.name}</option>`).join(""); els.stockSelect.value = state.focusStock;
+  if (draft) {
+    els.decisionForm.querySelector(`input[name="forecast"][value="${draft.forecast}"]`).checked = true;
+    els.decisionForm.querySelector(`input[name="action"][value="${draft.action}"]`).checked = true;
+    els.stockSelect.value = draft.stock;
+    els.duelToggle.checked = draft.challenge;
+  } else els.duelToggle.checked = false;
   refreshDecisionControls(player);
+}
+
+function readDraft() {
+  const form = new FormData(els.decisionForm);
+  return { forecast: form.get("forecast"), action: form.get("action"), stock: form.get("stock"), challenge: form.get("duel") === "challenge" };
+}
+
+function saveDraft() { state.drafts[state.turn] = readDraft(); }
+
+function returnToBoard() {
+  saveDraft();
+  els.turnScreen.classList.add("hidden");
+  renderScenario();
 }
 
 function refreshDecisionControls(player) {
@@ -113,13 +206,29 @@ function refreshDecisionControls(player) {
   if (action === "buy" && !hasCash) { els.decisionForm.querySelector('input[value="hold"]').checked = true; }
   const selected = els.decisionForm.elements.action.value;
   els.actionHint.textContent = selected === "buy" ? "买入会从现金中划出固定 ¥20，形成一笔独立仓位。" : selected === "sell" ? "卖出会按当前价格结算该股票最早的一笔持仓。" : "持有不会改变现金和股票仓位。";
+  els.duelToggle.disabled = player.challengesLeft === 0;
+  if (player.challengesLeft === 0) els.duelToggle.checked = false;
+  els.duelHint.textContent = player.challengesLeft > 0 ? `本局还有 ${player.challengesLeft} 次下战书。猜测不同且有人下战书时，猜对者获得 1 枚交锋章，最多 6 枚换 10 分。` : "你的下战书已用完，仍可以正常猜走势和操作。";
 }
 
 function recordDecision(event) {
   event.preventDefault(); const form = new FormData(els.decisionForm); const player = state.players[state.turn]; const action = form.get("action"); const stock = form.get("stock");
-  state.decisions[state.turn] = { forecast: form.get("forecast"), action, stock };
+  state.decisions[state.turn] = { forecast: form.get("forecast"), action, stock, challenge: form.get("duel") === "challenge" };
+  delete state.drafts[state.turn];
   els.turnScreen.classList.add("hidden");
   if (state.turn === 0) { state.turn = 1; updateActionCopy(); } else { settleRound(); }
+}
+
+function momentumForecast() {
+  const path = marketPath(currentScenario().stock); const move = (path.at(-1) - path.at(-5)) / path.at(-5);
+  return move > .018 ? "up" : move < -.018 ? "down" : "flat";
+}
+
+function recordAiDecision() {
+  const profile = state.aiProfile; const momentum = momentumForecast(); const forecast = profile === "contrarian" ? (momentum === "up" ? "down" : momentum === "down" ? "up" : "flat") : momentum;
+  const player = state.players[1]; const action = forecast === "up" && player.cash >= 20 ? "buy" : "hold";
+  state.decisions[1] = { forecast, action, stock: currentScenario().stock, challenge: profile === "momentum" && forecast !== "flat" && player.challengesLeft > 0 };
+  settleRound();
 }
 
 function executeAction(player, decision) {
@@ -130,31 +239,98 @@ function executeAction(player, decision) {
 function outcomeLabel(returnValue) { return returnValue > .015 ? "上涨" : returnValue < -.015 ? "下跌" : "震荡"; }
 function forecastValue(label) { return label === "up" ? "上涨" : label === "down" ? "下跌" : "震荡"; }
 
+function resolveDuel(actual) {
+  const [first, second] = state.players;
+  const [firstDecision, secondDecision] = [state.decisions[0], state.decisions[1]];
+  const predictionsDiffer = firstDecision.forecast !== secondDecision.forecast;
+  const challengers = [firstDecision, secondDecision].filter((decision) => decision.challenge);
+  if (!predictionsDiffer || challengers.length === 0) {
+    return { active: false, summary: challengers.length ? "观点相同，挑战章已归还。" : "本回合没有发起交锋。" };
+  }
+
+  [0, 1].forEach((index) => {
+    if (state.decisions[index].challenge) state.players[index].challengesLeft -= 1;
+  });
+  const winnerIndex = [firstDecision, secondDecision].findIndex((decision) => forecastValue(decision.forecast) === actual);
+  if (winnerIndex < 0) return { active: true, summary: "两位侦探都没猜中，交锋章无人获得。" };
+  state.players[winnerIndex].duelPoints += 1;
+  return { active: true, winnerIndex, summary: `侦探 ${winnerIndex === 0 ? "A" : "B"} 猜中走势，获得 1 枚交锋章。` };
+}
+
 function settleRound() {
   const scenario = currentScenario(); const targetStock = stockById(scenario.stock); const actual = outcomeLabel(scenario.outcome);
+  const revealPath = marketPath(targetStock.id); const revealFuture = futurePrices(targetStock.id, scenario);
   state.players.forEach((player, index) => { const decision = state.decisions[index]; executeAction(player, decision); const correct = forecastValue(decision.forecast) === actual; player.predictions.push(correct); player.decisions.push({ ...decision, correct }); });
+  const duel = resolveDuel(actual);
   Object.entries(scenario.changes).forEach(([id, change]) => { state.prices[id] *= 1 + change; });
-  renderPlayers(); els.phaseLabel.textContent = "走势已揭示"; els.settlementScreen.classList.remove("hidden"); els.settlementTitle.textContent = `${targetStock.name} 后续走势已揭示`; els.actualOutcome.textContent = `${actual} ${percent(scenario.outcome)}`; els.actualOutcome.className = `outcome-badge ${scenario.outcome >= 0 ? "positive" : "negative"}`; drawLineChart(els.revealChart, PRICE_PATHS[targetStock.id], targetStock.color, true, futurePrices(targetStock.id, scenario));
-  els.settlementComparison.innerHTML = state.players.map((player, index) => { const decision = player.decisions.at(-1); return `<div class="comparison-row"><span>侦探 ${index === 0 ? "A" : "B"} · ${forecastValue(decision.forecast)}</span><strong class="${decision.correct ? "correct" : "wrong"}">${decision.correct ? "判断正确" : "判断偏差"}</strong></div><div class="comparison-row"><span>本回合操作</span><strong>${decision.action === "buy" ? "买入" : decision.action === "sell" ? "卖出" : "持有"} · ${stockById(decision.stock).name}</strong></div>`; }).join("");
+  renderPlayers(); els.phaseLabel.textContent = "走势已揭示"; els.settlementScreen.classList.remove("hidden"); els.settlementTitle.textContent = `${targetStock.name} 后续走势已揭示`; els.actualOutcome.textContent = `${actual} ${percent(scenario.outcome)}`; els.actualOutcome.className = `outcome-badge ${scenario.outcome >= 0 ? "positive" : "negative"}`; drawLineChart(els.revealChart, revealPath, targetStock.color, true, revealFuture);
+  els.settlementComparison.innerHTML = `${state.players.map((player, index) => { const decision = player.decisions.at(-1); return `<div class="comparison-row"><span>侦探 ${index === 0 ? "A" : "B"} · 猜 ${forecastValue(decision.forecast)}</span><strong class="${decision.correct ? "correct" : "wrong"}">${decision.correct ? "猜中了" : "没猜中"}</strong></div><div class="comparison-row"><span>账户操作</span><strong>${decision.action === "buy" ? "买入" : decision.action === "sell" ? "卖出" : "持有"} · ${stockById(decision.stock).name}</strong></div>`; }).join("")}<div class="duel-result ${duel.active ? "active" : ""}"><span>观点交锋</span><strong>${duel.summary}</strong></div>`;
   els.settlementExplanation.textContent = scenario.explanation; els.nextRound.textContent = state.round === 5 ? "查看结案报告" : "进入下一回合";
 }
 
 function finalScore(player) {
-  const returnRate = (portfolioValue(player) - 100) / 100; const returnScore = Math.max(0, Math.min(70, ((returnRate + .15) / .30) * 70)); const accuracy = player.predictions.filter(Boolean).length / 6; return { total: returnScore + accuracy * 30, returnRate, returnScore, accuracy, accuracyScore: accuracy * 30, value: portfolioValue(player) };
+  const returnRate = (portfolioValue(player) - 100) / 100; const returnScore = Math.max(0, Math.min(65, ((returnRate + .15) / .30) * 65)); const accuracy = player.predictions.filter(Boolean).length / state.pack.scenarios.length; const accuracyScore = accuracy * 25; const duelScore = Math.min(player.duelPoints, MAX_DUEL_POINTS) / MAX_DUEL_POINTS * 10;
+  return { total: returnScore + accuracyScore + duelScore, returnRate, returnScore, accuracy, accuracyScore, duelScore, value: portfolioValue(player) };
 }
 
 function nextRound() {
   els.settlementScreen.classList.add("hidden");
-  if (state.round === 5) { showFinal(); return; }
-  state.round += 1; state.turn = 0; state.decisions = {}; renderScenario();
+  if (state.round === state.pack.scenarios.length - 1) { showFinal(); return; }
+  state.round += 1; state.turn = 0; state.decisions = {}; state.drafts = {}; state.focusStock = currentScenario().stock; renderScenario();
 }
 
 function showFinal() {
   const scores = state.players.map(finalScore); const winnerIndex = scores[0].total === scores[1].total ? scores[0].value >= scores[1].value ? 0 : 1 : scores[0].total > scores[1].total ? 0 : 1; const winner = state.players[winnerIndex];
-  els.finalScreen.classList.remove("hidden"); els.winnerTitle.textContent = `侦探 ${winnerIndex === 0 ? "A" : "B"} 获胜`; els.winnerCopy.textContent = `${winner.name} 在组合收益与行情判断的加权结果中领先。`;
-  els.finalScoreboard.innerHTML = state.players.map((player, index) => { const score = scores[index]; return `<article class="score-card ${index === winnerIndex ? "winner" : ""}"><p>侦探 ${index === 0 ? "A" : "B"}</p><h3>${player.name}</h3><strong class="score-main">${score.total.toFixed(1)} 分</strong><div class="score-details"><span>期末资产 ${formatMoney(score.value)}</span><span>收益率 ${percent(score.returnRate)}</span><span>收益分 ${score.returnScore.toFixed(1)} / 70</span><span>判断分 ${score.accuracyScore.toFixed(1)} / 30</span></div></article>`; }).join("");
+  els.finalScreen.classList.remove("hidden"); els.winnerTitle.textContent = `侦探 ${winnerIndex === 0 ? "A" : "B"} 获胜`; els.winnerCopy.textContent = `${winner.name} 在账户表现、猜中次数和正面交锋的综合成绩中领先。`;
+  els.finalScoreboard.innerHTML = state.players.map((player, index) => { const score = scores[index]; return `<article class="score-card ${index === winnerIndex ? "winner" : ""}"><p>侦探 ${index === 0 ? "A" : "B"}</p><h3>${player.name}</h3><strong class="score-main">${score.total.toFixed(1)} 分</strong><div class="score-details"><span>期末资产 ${formatMoney(score.value)}</span><span>收益率 ${percent(score.returnRate)}</span><span>账户分 ${score.returnScore.toFixed(1)} / 65</span><span>猜中分 ${score.accuracyScore.toFixed(1)} / 25</span><span>交锋分 ${score.duelScore.toFixed(1)} / 10</span></div></article>`; }).join("");
+  saveLocalRecords(scores);
 }
 
-function startGame() { state = initialState(); renderScenario(); }
-els.openTurn.addEventListener("click", openTurn); els.decisionForm.addEventListener("change", () => refreshDecisionControls(state.players[state.turn])); els.decisionForm.addEventListener("submit", recordDecision); els.nextRound.addEventListener("click", nextRound); els.restartGame.addEventListener("click", () => { els.finalScreen.classList.add("hidden"); startGame(); }); window.addEventListener("resize", () => { if (state && !els.settlementScreen.classList.contains("hidden")) return; if (state) renderScenario(); });
-startGame();
+function localRecords() {
+  try { return JSON.parse(window.localStorage.getItem("market-detective-records") || "[]"); } catch { return []; }
+}
+
+function renderLocalRecords() {
+  const records = localRecords().sort((first, second) => second.score - first.score).slice(0, 5);
+  els.localRecordList.innerHTML = records.length ? records.map((record, index) => `<li><span>${index + 1}. ${record.name}</span><strong>${record.score.toFixed(1)} 分</strong><small>${record.pack}</small></li>`).join("") : "<li class=\"empty-record\">完成一局后，这里会留下本机纪录。</li>";
+}
+
+function saveLocalRecords(scores) {
+  const records = [...localRecords(), ...state.players.map((player, index) => ({ name: player.name, score: scores[index].total, pack: state.pack.label }))].sort((first, second) => second.score - first.score).slice(0, 20);
+  try { window.localStorage.setItem("market-detective-records", JSON.stringify(records)); } catch { /* Browsers that block local storage can still play normally. */ }
+}
+
+function syncLobbyFields() {
+  const ai = els.opponentSelect.value === "ai"; const profile = AI_PROFILES[els.aiProfileSelect.value];
+  els.playerBField.classList.toggle("hidden", ai); els.aiProfileField.classList.toggle("hidden", !ai);
+  els.playerBInput.required = !ai; els.lobbyHelper.textContent = ai ? `AI 对手是${profile.label}，${profile.description}` : "同屏模式公开所有线索，双方依次封存选择。";
+}
+
+function showLobby() {
+  els.lobbyScreen.classList.remove("hidden"); renderLocalRecords(); syncLobbyFields();
+}
+
+function startGame(options) {
+  state = initialState(options); els.finalScreen.classList.add("hidden"); els.lobbyScreen.classList.add("hidden"); renderScenario();
+}
+
+function beginFromLobby(event) {
+  event.preventDefault(); const form = new FormData(els.lobbyForm); const mode = form.get("opponent");
+  startGame({ playerA: form.get("playerA").trim(), playerB: form.get("playerB").trim(), packId: form.get("pack"), mode, aiProfile: form.get("aiProfile") });
+}
+
+els.openTurn.addEventListener("click", openTurn);
+els.decisionForm.addEventListener("change", () => { refreshDecisionControls(state.players[state.turn]); saveDraft(); });
+els.decisionForm.addEventListener("submit", recordDecision);
+els.backToBoard.addEventListener("click", returnToBoard);
+els.nextRound.addEventListener("click", nextRound);
+els.restartGame.addEventListener("click", () => startGame({ playerA: state.players[0].name, playerB: state.players[1].name.replace("AI · ", ""), packId: state.pack.id, mode: state.mode, aiProfile: state.aiProfile }));
+els.returnLobby.addEventListener("click", () => { els.finalScreen.classList.add("hidden"); showLobby(); });
+els.lobbyForm.addEventListener("submit", beginFromLobby);
+els.opponentSelect.addEventListener("change", syncLobbyFields);
+els.aiProfileSelect.addEventListener("change", syncLobbyFields);
+els.marketBoardList.addEventListener("click", (event) => { const card = event.target.closest("[data-stock-id]"); if (!card) return; state.focusStock = card.dataset.stockId; renderScenario(); });
+window.addEventListener("resize", () => { if (state && !els.settlementScreen.classList.contains("hidden")) return; if (state) renderScenario(); });
+
+els.packSelect.innerHTML = CASE_PACKS.map((pack) => `<option value="${pack.id}">${pack.label}</option>`).join("");
+state = initialState(); renderScenario(); showLobby();

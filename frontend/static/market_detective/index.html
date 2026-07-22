@@ -10,6 +10,27 @@
   <body>
     <a class="skip-link" href="#game-main">跳到游戏内容</a>
 
+    <section id="lobby-screen" class="lobby-screen" aria-label="案件建档">
+      <form id="lobby-form" class="lobby-file">
+        <div class="lobby-mark" aria-hidden="true">探</div>
+        <p class="section-label">行情侦探社 · 建立新档案</p>
+        <h1>选一桩旧案，<br />写下你的名字。</h1>
+        <p class="lobby-copy">所有走势来自预设历史切片，价格变化只在结算时揭开。</p>
+
+        <div class="lobby-grid">
+          <label>你的侦探代号<input id="player-a-input" name="playerA" maxlength="12" value="顾临川" required /></label>
+          <label id="player-b-field">对手的侦探代号<input id="player-b-input" name="playerB" maxlength="12" value="林见微" required /></label>
+          <label>案件时期<select id="pack-select" name="pack"></select></label>
+          <label>对手类型<select id="opponent-select" name="opponent"><option value="friend">同屏好友</option><option value="ai">AI 侦探</option></select></label>
+          <label id="ai-profile-field">AI 风格<select id="ai-profile-select" name="aiProfile"><option value="steady">稳健派</option><option value="momentum">趋势派</option><option value="contrarian">逆向派</option></select></label>
+        </div>
+
+        <p id="lobby-helper" class="lobby-helper">同屏模式公开所有线索，双方依次封存选择。</p>
+        <button class="primary-action lobby-start" type="submit">翻开案件</button>
+        <section class="local-records" aria-label="本机战绩榜"><div><p class="section-label">本机战绩榜</p><small>只保存在这台设备</small></div><ol id="local-record-list"></ol></section>
+      </form>
+    </section>
+
     <div class="app-shell">
       <aside class="case-file" aria-label="对局档案">
         <div class="brand-lockup">
@@ -45,7 +66,7 @@
             <span class="quiet-divider">·</span>
             <span id="phase-label">案情研判中</span>
           </div>
-          <div class="rules-chip">收益 70% <span>+</span> 判断 30%</div>
+          <div class="rules-chip">收益 65% <span>+</span> 猜中 25% <span>+</span> 交锋 10%</div>
         </header>
 
         <section class="player-strip" aria-label="玩家状态">
@@ -56,6 +77,7 @@
             </div>
             <div class="value-readout"><span>总资产</span><strong id="value-a">¥100.00</strong></div>
             <div class="portfolio-line" id="portfolio-a">现金 ¥100.00</div>
+            <div class="duel-readout">交锋章 <strong id="duel-a">0</strong></div>
           </article>
           <div class="versus" aria-label="对战">VS</div>
           <article class="player-summary player-b">
@@ -65,13 +87,14 @@
             </div>
             <div class="value-readout"><span>总资产</span><strong id="value-b">¥100.00</strong></div>
             <div class="portfolio-line" id="portfolio-b">现金 ¥100.00</div>
+            <div class="duel-readout">交锋章 <strong id="duel-b">0</strong></div>
           </article>
         </section>
 
         <section class="scene-grid">
           <article class="evidence-panel main-evidence">
             <div class="panel-kicker">
-              <span class="evidence-tag">公共证物 01</span>
+              <span class="evidence-tag">共同线索 01</span>
               <span id="sector-label">消费行业</span>
             </div>
             <div class="headline-row">
@@ -86,21 +109,29 @@
             </div>
             <canvas id="price-chart" width="960" height="370" aria-label="目标股票二十日价格走势"></canvas>
             <div class="chart-footer">
-              <span>20 日 K 线</span><span>均线 MA5 / MA20</span><span>未来 3 日走势已封存</span>
+              <span>过去 20 天价格</span><span>短期 / 长期平均价格线</span><span>未来 3 天走势已封存</span>
             </div>
+            <section class="market-board" aria-label="四股行情板">
+              <div class="market-board-head"><span>可交易股票</span><small id="case-target">案件目标</small></div>
+              <div id="market-board-list" class="market-board-list"></div>
+            </section>
             <section class="clue-board" aria-label="文字线索">
               <div class="clue-board-head">
                 <span>侦探社线索板</span>
                 <small>先看图，再判断这些信息是否支持你的结论</small>
               </div>
               <div id="clue-list" class="clue-list"></div>
+              <details class="plain-language-guide">
+                <summary>看不懂图？打开小抄</summary>
+                <p><strong>价格轨迹</strong>看它最近是一路走高、走低，还是来回摆动。<strong>交易热度</strong>看有多少人在买卖，热度突然变高不一定就是好事。<strong>表现对比</strong>看这只股票和同类公司是不是在一起变强。</p>
+              </details>
             </section>
           </article>
 
           <aside class="analysis-rail">
             <article class="evidence-panel compact-evidence">
-              <div class="panel-kicker"><span class="evidence-tag">公共证物 02</span><span>行业相对强弱</span></div>
-              <canvas id="strength-chart" width="430" height="172" aria-label="行业相对强弱图"></canvas>
+              <div class="panel-kicker"><span class="evidence-tag">共同线索 02</span><span>和同类公司的表现对比</span></div>
+              <canvas id="strength-chart" width="430" height="172" aria-label="目标股票与同类公司的表现对比"></canvas>
               <p id="market-note">同期行业指数强于沪深市场，但个股尚未完成突破。</p>
             </article>
             <article class="event-note">
@@ -113,7 +144,7 @@
         <section class="action-deck" aria-label="本回合操作">
           <div class="action-copy">
             <p class="section-label">下一步</p>
-            <h2 id="action-heading">先由侦探 A 查看私密行情证物并锁定操作</h2>
+            <h2 id="action-heading">侦探 A 封存选择</h2>
             <p id="action-detail">双方提交后，系统才会揭示后续历史走势。</p>
           </div>
           <button id="open-turn" class="primary-action" type="button">侦探 A 开始研判</button>
@@ -121,23 +152,23 @@
       </main>
     </div>
 
-    <section id="turn-screen" class="turn-screen hidden" aria-live="polite" aria-label="私密决策区">
+    <section id="turn-screen" class="turn-screen hidden" aria-live="polite" aria-label="封存决策区">
       <div class="turn-shell">
         <header class="turn-header">
-          <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">侦探 A 私密研判</p></div>
-          <span class="lock-status">此页面仅供当前玩家查看</span>
+          <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">侦探 A 封存选择</p></div>
+          <div class="turn-actions"><span class="lock-status">对手请转身，封存后只显示完成状态</span><button id="back-to-board" class="back-to-board" type="button">回看行情板</button></div>
         </header>
         <div class="turn-layout">
-          <section class="private-evidence">
-            <p class="section-label" id="private-evidence-tag">私密证物</p>
-            <h2 id="private-title">量能证物</h2>
-            <canvas id="private-chart" width="660" height="235" aria-label="私人行情证物图表"></canvas>
-            <p id="private-copy"></p>
+          <section class="decision-brief">
+            <p class="section-label">公共线索已展开</p>
+            <h2>现在写下你的判断，<br />别让对手看到。</h2>
+            <p>所有股票都可在主界面的行情板查看。只有案件目标会参与本回合的走势猜测和交锋。</p>
+            <div class="brief-stamp">封存后不可修改</div>
           </section>
 
           <form id="decision-form" class="decision-form">
             <fieldset>
-              <legend>判断目标股票后续走势</legend>
+              <legend>猜一猜目标股票接下来怎么走</legend>
               <div class="choice-row forecast-row">
                 <label><input type="radio" name="forecast" value="up" checked /><span>上涨</span></label>
                 <label><input type="radio" name="forecast" value="flat" /><span>震荡</span></label>
@@ -146,7 +177,7 @@
             </fieldset>
 
             <fieldset>
-              <legend>选择一个操作</legend>
+              <legend>账户要怎么做</legend>
               <div class="choice-row action-row">
                 <label><input type="radio" name="action" value="buy" checked /><span>买入 ¥20</span></label>
                 <label><input type="radio" name="action" value="sell" /><span>卖出一笔</span></label>
@@ -157,6 +188,13 @@
             <label class="stock-select-label" for="stock-select">本次操作标的</label>
             <select id="stock-select" name="stock"></select>
             <p id="action-hint" class="action-hint">买入会从现金中划出固定 ¥20，形成一笔独立仓位。</p>
+            <fieldset class="duel-fieldset">
+              <legend>要不要发起交锋？</legend>
+              <p id="duel-hint" class="duel-hint">本局还有 3 次下战书。猜测不同且有人下战书时，猜对者获得 1 枚交锋章。</p>
+              <div class="duel-choice">
+                <label><input type="checkbox" id="duel-toggle" name="duel" value="challenge" /><span>下战书</span></label>
+              </div>
+            </fieldset>
             <button id="lock-decision" class="lock-button" type="submit">锁定判断并交给下一位</button>
           </form>
         </div>
@@ -183,9 +221,9 @@
       <div class="final-shell">
         <p class="section-label">案件结案</p>
         <h2 id="winner-title">侦探 A 获胜</h2>
-        <p id="winner-copy">组合收益与行情判断更胜一筹。</p>
+        <p id="winner-copy">账户表现、猜中次数和正面交锋都更胜一筹。</p>
         <div id="final-scoreboard" class="final-scoreboard"></div>
-        <button id="restart-game" class="primary-action" type="button">重新开启案件</button>
+        <div class="final-actions"><button id="restart-game" class="primary-action" type="button">再玩同一案件</button><button id="return-lobby" class="secondary-action" type="button">返回案件选择</button></div>
       </div>
     </section>
 

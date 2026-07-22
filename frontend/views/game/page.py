@@ -25,7 +25,7 @@ def _api_reachable(timeout_s: float = 1.2) -> bool:
 def render() -> None:
     page_header(
         "行情侦探社",
-        "双人同屏读图对决 — 6 回合历史行情切片，收益 70% + 判断 30%。",
+        "双人同屏读图对决，6 回合历史行情切片，账户表现 65% + 猜中 25% + 交锋 10%。",
         eyebrow="Game · Market Detective",
         icon="gamepad-2",
         status="LIVE",
