@@ -5,7 +5,7 @@ import logging
 import threading
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from backend import data_service, db
 from backend.panel.portfolio import load_account, save_account
@@ -24,12 +24,36 @@ router = APIRouter(tags=["panel"])
 class Holding(BaseModel):
     ts_code: str
     shares: float = Field(gt=0)
-    cost_price: float = Field(gt=0)
+    # 成本价只用于浮动盈亏展示，不参与风险计算；允许普通用户省略。
+    cost_price: float | None = Field(default=None, gt=0)
+
+    @field_validator("ts_code")
+    @classmethod
+    def normalize_ts_code(cls, value: str) -> str:
+        """支持用户直接输入 6 位 A 股代码，也兼容标准 Tushare 代码。"""
+        code = value.strip().upper()
+        if code.isdigit() and len(code) == 6:
+            suffix = "SH" if code.startswith(("5", "6", "9")) else "SZ"
+            code = f"{code}.{suffix}"
+        parts = code.split(".")
+        if len(parts) != 2 or len(parts[0]) != 6 or not parts[0].isdigit() \
+                or parts[1] not in {"SH", "SZ"}:
+            raise ValueError("请输入 6 位 A 股代码，例如 600519 或 600519.SH")
+        return code
 
 
 class AccountBody(BaseModel):
     cash: float = Field(ge=0, default=0.0)
     holdings: list[Holding]
+
+    @model_validator(mode="after")
+    def validate_holdings(self):
+        if not self.holdings:
+            raise ValueError("请至少输入一只持仓")
+        codes = [holding.ts_code for holding in self.holdings]
+        if len(codes) != len(set(codes)):
+            raise ValueError("存在重复股票代码，请合并股数后再分析")
+        return self
 
 
 @router.get("/portfolio")
@@ -46,8 +70,6 @@ def get_portfolio():
 
 @router.put("/portfolio")
 def update_portfolio(body: AccountBody):
-    if not body.holdings:
-        raise HTTPException(400, "持仓不能为空")
     save_account({"cash": body.cash,
                   "holdings": [h.model_dump() for h in body.holdings]})
     return {"ok": True, "n_holdings": len(body.holdings)}
@@ -82,27 +104,14 @@ def alert_history(limit: int = 100):
 
 
 # ---------------------------------------------------------------------------
-# 市场概览 / 策略模拟桩（仍属 panel 前端入口）
+# 市场概览 / 策略模拟
 # ---------------------------------------------------------------------------
 
 @router.get("/market/overview")
-def market_overview_stub():
-    return {
-        "stub": True,
-        "indices": [
-            {"name": "上证指数", "value": 3245.6, "change_pct": 0.42},
-            {"name": "沪深300", "value": 3890.1, "change_pct": -0.15},
-            {"name": "创业板指", "value": 2101.8, "change_pct": 1.03},
-        ],
-        "sector_rotation": [
-            {"sector": "电子", "change_pct": 2.1},
-            {"sector": "白酒", "change_pct": -0.8},
-            {"sector": "银行", "change_pct": 0.3},
-            {"sector": "新能源", "change_pct": 1.5},
-            {"sector": "医药", "change_pct": -1.2},
-        ],
-        "sentiment_index": 62,
-    }
+def market_overview():
+    from backend.panel.market_overview import get_market_overview
+
+    return get_market_overview()
 
 
 @router.get("/alpha/daily_picks")

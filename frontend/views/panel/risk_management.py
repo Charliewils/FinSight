@@ -1,8 +1,6 @@
-"""组合风险管理页面（任务一，完整实现）。
+"""组合风险体检：输入持仓，理解可能的损失，获得可执行的风险提示。"""
+import html
 
-投资者视图：账户概览、风险评分、核心 VaR/CVaR、告警提示。
-研究员视图：另加因子/行业暴露、Shapley 归因、压力测试、告警与指标历史、方法学参数。
-"""
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -38,48 +36,106 @@ def _load_report(cov_method: str):
     return post("/risk/report", json={"cov_method": cov_method})
 
 
+def _normalize_ts_code(value: str) -> str:
+    code = value.strip().upper()
+    if code.isdigit() and len(code) == 6:
+        suffix = "SH" if code.startswith(("5", "6", "9")) else "SZ"
+        code = f"{code}.{suffix}"
+    parts = code.split(".")
+    if len(parts) != 2 or len(parts[0]) != 6 or not parts[0].isdigit() \
+            or parts[1] not in {"SH", "SZ"}:
+        raise ValueError(tr(
+            f"股票代码“{value}”格式不正确，请输入 600519 或 600519.SH 这样的 A 股代码。",
+            f"Ticker “{value}” is invalid. Use an A-share code such as 600519 or 600519.SH.",
+        ))
+    return code
+
+
+def _holding_payload(edited: pd.DataFrame) -> list[dict]:
+    holdings = []
+    for row_no, row in edited.iterrows():
+        raw_code = str(row.get("ts_code", "")).strip()
+        shares = pd.to_numeric(row.get("shares"), errors="coerce")
+        cost_price = pd.to_numeric(row.get("cost_price"), errors="coerce")
+        if not raw_code and pd.isna(shares) and pd.isna(cost_price):
+            continue
+        if not raw_code or pd.isna(shares) or shares <= 0:
+            raise ValueError(tr(
+                f"第 {row_no + 1} 行未填完：只需填写股票代码和持有股数。",
+                f"Row {row_no + 1} is incomplete. Enter ticker and shares.",
+            ))
+        if not pd.isna(cost_price) and cost_price <= 0:
+            raise ValueError(tr(
+                f"第 {row_no + 1} 行的买入成本必须大于 0，或直接留空。",
+                f"Purchase price in row {row_no + 1} must be positive or left blank.",
+            ))
+        holdings.append({
+            "ts_code": _normalize_ts_code(raw_code),
+            "shares": float(shares),
+            "cost_price": None if pd.isna(cost_price) else float(cost_price),
+        })
+    if not holdings:
+        raise ValueError(tr("请至少输入一只持仓。", "Enter at least one holding."))
+    codes = [item["ts_code"] for item in holdings]
+    if len(codes) != len(set(codes)):
+        raise ValueError(tr("存在重复的股票代码，请合并股数后再分析。",
+                            "Duplicate tickers found. Combine their shares before analysis."))
+    return holdings
+
+
 def _portfolio_editor():
-    with st.expander(tr("持仓编辑（股数 + 成本价，权重自动按市值计算）",
-                        "Edit holdings (shares + cost; weights use market value)"), expanded=False):
+    section_title(tr("第 1 步：输入你的持仓", "Step 1: Enter your holdings"),
+                  tr("必填：代码 · 股数", "REQUIRED: TICKER · SHARES"))
+    st.caption(tr(
+        "输入 6 位 A 股代码即可，例如 600519。系统会按最新市价自动计算每只股票在账户中的占比。",
+        "Enter a six-digit A-share ticker such as 600519. We calculate each holding's account weight using the latest price.",
+    ))
+    with st.container(border=True):
         data = get("/portfolio")
-        df = pd.DataFrame(data["holdings"])[
-            ["ts_code", "name", "industry", "shares", "cost_price"]]
-        edited = st.data_editor(
-            df, num_rows="dynamic", hide_index=True,
-            column_config={
-                "ts_code": st.column_config.TextColumn(tr("代码", "Ticker"), required=True),
-                "name": st.column_config.TextColumn(tr("名称", "Name"), disabled=True),
-                "industry": st.column_config.TextColumn(tr("行业", "Industry"), disabled=True),
-                "shares": st.column_config.NumberColumn(tr("股数", "Shares"), min_value=0, step=100),
-                "cost_price": st.column_config.NumberColumn(
-                    tr("成本价", "Cost Price"), min_value=0.0, step=0.01, format="%.2f"),
-            },
-            key="portfolio_editor",
-        )
-        cash = st.number_input(
-            tr("账户现金（元）", "Account Cash (CNY)"), min_value=0.0,
-            value=float(data.get("cash", 0.0)), step=10000.0)
-        if st.button(tr("保存持仓", "Save Holdings"), type="primary"):
-            holdings = [
-                {"ts_code": str(r["ts_code"]).strip(),
-                 "shares": float(r["shares"]),
-                 "cost_price": float(r["cost_price"])}
-                for _, r in edited.iterrows()
-                if str(r["ts_code"]).strip()
-                and float(r["shares"] or 0) > 0 and float(r["cost_price"] or 0) > 0
-            ]
+        df = pd.DataFrame(data["holdings"])[["ts_code", "shares", "cost_price"]]
+        with st.form("portfolio_analysis_form"):
+            edited = st.data_editor(
+                df, num_rows="dynamic", hide_index=True, use_container_width=True,
+                column_config={
+                    "ts_code": st.column_config.TextColumn(
+                        tr("股票代码", "Ticker"), required=True,
+                        help=tr("例如 600519 或 600519.SH", "For example, 600519 or 600519.SH")),
+                    "shares": st.column_config.NumberColumn(
+                        tr("持有股数", "Shares"), min_value=0.01, step=100.0, required=True),
+                    "cost_price": st.column_config.NumberColumn(
+                        tr("买入成本（可选）", "Purchase price (optional)"),
+                        min_value=0.01, step=0.01, format="%.2f",
+                        help=tr("仅用于展示浮动盈亏，不影响风险分析。",
+                                "Used only for unrealized P&L; it does not affect risk analysis.")),
+                },
+                key="portfolio_editor",
+            )
+            cash = st.number_input(
+                tr("账户现金（元，可选）", "Cash balance (CNY, optional)"),
+                min_value=0.0, value=float(data.get("cash", 0.0)), step=10000.0,
+                help=tr("现金会降低整体账户的市场风险。",
+                        "Cash reduces the market risk of the overall account."),
+            )
+            submitted = st.form_submit_button(
+                tr("保存持仓并开始分析", "Save holdings and analyze"),
+                type="primary", use_container_width=True,
+            )
+        if submitted:
             try:
+                holdings = _holding_payload(edited)
                 put("/portfolio", json={"cash": cash, "holdings": holdings})
-                st.success(tr("持仓已保存，重新计算风险报告中…",
-                              "Holdings saved. Recalculating the risk report…"))
+                st.success(tr("持仓已保存，正在重新分析风险…",
+                              "Holdings saved. Reanalyzing risk…"))
                 st.cache_data.clear()
                 st.rerun()
-            except ApiError as exc:
+            except (ApiError, ValueError) as exc:
                 st.error(str(exc))
 
 
 def _risk_score(report: dict) -> int:
-    """0-100 风险评分：VaR、回撤、告警数量的简单加权映射，越高越危险。"""
+    """兼容旧报告的降级评分；新报告由后端返回可解释综合分。"""
+    if "risk_assessment" in report:
+        return int(report["risk_assessment"]["score"])
     var95 = report["var_cvar"]["95"]["historical"]["var"]
     mdd = report["summary"]["max_drawdown"]
     n_alerts = len(report["alerts"])
@@ -96,22 +152,28 @@ def _render_alerts(report: dict):
     alert_row(tr(f"共 {len(alerts)} 条风险告警", f"{len(alerts)} risk alerts"), level="danger")
     for a in alerts:
         lvl = {"高": "danger", "中": "warn", "低": "warn"}.get(a["level"], "warn")
-        alert_row(f"<strong>[{a['level']}] {a['rule']}</strong>：{a['message']}", level=lvl)
+        level_text = html.escape(str(a["level"]))
+        rule_text = html.escape(str(a["rule"]))
+        message_text = html.escape(str(a["message"]))
+        alert_row(f"<strong>[{level_text}] {rule_text}</strong>：{message_text}", level=lvl)
 
 
 def _render_account(report: dict):
     acc = report["account"]
     pnl = acc["total_unrealized_pnl"]
-    section_title(tr("账户概览", "Account"), "NAV DESK")
+    exposure = report.get("risk_assessment", {}).get(
+        "stock_exposure", acc["stock_value"] / acc["nav"] if acc["nav"] else 0)
+    section_title(tr("账户概览", "Account overview"), tr("你输入的持仓", "YOUR HOLDINGS"))
     metric_grid([
-        {"label": tr("账户净值 NAV", "Account NAV"), "value": f"{acc['nav']:,.0f}",
-         "delta": "CNY", "icon": "wallet", "tone": "signal"},
-        {"label": tr("股票市值", "Stock Value"), "value": f"{acc['stock_value']:,.0f}",
-         "delta": "CNY", "icon": "bar-chart-2"},
-        {"label": tr("现金", "Cash"), "value": f"{acc['cash']:,.0f}",
-         "delta": "CNY", "icon": "briefcase"},
+        {"label": tr("账户总资产", "Total account value"), "value": f"¥{acc['nav']:,.0f}",
+         "delta": tr("股票 + 现金", "Stocks + cash"), "icon": "wallet", "tone": "signal"},
+        {"label": tr("股票仓位", "Equity exposure"), "value": f"{exposure:.1%}",
+         "delta": tr(f"市值 ¥{acc['stock_value']:,.0f}", f"Value ¥{acc['stock_value']:,.0f}"),
+         "icon": "bar-chart-2"},
+        {"label": tr("现金缓冲", "Cash buffer"), "value": f"¥{acc['cash']:,.0f}",
+         "delta": tr("已纳入风险计算", "Included in risk calculations"), "icon": "briefcase"},
         {"label": tr("浮动盈亏", "Unrealized P&L"), "value": f"{pnl:+,.0f}",
-         "delta": tr("未实现", "unrealized"), "icon": "trending-up",
+         "delta": tr("元，尚未卖出", "CNY, not realized"), "icon": "trending-up",
          "tone": "bid" if pnl >= 0 else "ask",
          "delta_tone": "up" if pnl >= 0 else "down"},
     ])
@@ -119,23 +181,399 @@ def _render_account(report: dict):
 
 def _render_summary(report: dict):
     s = report["summary"]
-    vc = report["var_cvar"]
     va = report["var_amounts"]
     score = _risk_score(report)
-    tone = "bid" if score < 40 else ("signal" if score < 70 else "ask")
-    section_title(tr("风险快照", "Risk Snapshot"), "VaR · VOL · DRAWDOWN")
+    level = report.get("risk_assessment", {}).get("level", "moderate")
+    level_labels = {
+        "low": tr("偏低", "Low"), "moderate": tr("中等", "Moderate"),
+        "high": tr("偏高", "High"), "very_high": tr("很高", "Very high"),
+    }
+    tone = "bid" if level == "low" else ("signal" if level == "moderate" else "ask")
+    section_title(tr("你的关键风险数字", "Your key risk numbers"),
+                  tr("按账户总资产计算", "BASED ON TOTAL ACCOUNT VALUE"))
     metric_grid([
-        {"label": tr("风险评分", "Risk Score"), "value": f"{score}/100",
-         "delta": tr("越高越危险", "Higher means riskier"), "icon": "shield-alert", "tone": tone},
-        {"label": tr("95% 日 VaR", "95% Daily VaR"), "value": f"{vc['95']['historical']['var']:.2%}",
-         "delta": f"-{va['var95_amount']:,.0f} CNY", "icon": "activity", "tone": "ask"},
-        {"label": tr("95% 日 CVaR", "95% Daily CVaR"), "value": f"{vc['95']['historical']['cvar']:.2%}",
-         "delta": f"-{va['cvar95_amount']:,.0f} CNY", "icon": "radar", "tone": "ask"},
-        {"label": tr("年化波动率", "Annualized Volatility"), "value": f"{s['annualized_volatility']:.2%}",
-         "icon": "line-chart", "tone": "signal"},
-        {"label": tr("最大回撤", "Max Drawdown"), "value": f"{s['max_drawdown']:.2%}",
-         "icon": "trending-up", "tone": "ask"},
-    ], columns=5)
+        {"label": tr("综合风险", "Overall risk"), "value": level_labels.get(level, level),
+         "delta": tr(f"{score}/100，分数越高风险越大", f"{score}/100, higher means riskier"),
+         "icon": "shield-alert", "tone": tone},
+        {"label": tr("约 20 天一遇的损失线", "1-in-20-day loss threshold"),
+         "value": f"¥{va['var95_amount']:,.0f}",
+         "delta": tr("100 个交易日约有 5 天可能亏得更多",
+                     "About 5 in 100 trading days may lose more"),
+         "icon": "activity", "tone": "ask"},
+        {"label": tr("极端不利日均值", "Average extreme bad day"),
+         "value": f"¥{va['cvar95_amount']:,.0f}",
+         "delta": tr("最差 5% 交易日的平均损失", "Average loss among the worst 5% of days"),
+         "icon": "radar", "tone": "ask"},
+        {"label": tr("历史最大跌幅", "Worst historical decline"), "value": f"{s['max_drawdown']:.1%}",
+         "delta": tr("从阶段高点到低点", "From a previous peak to trough"),
+         "icon": "trending-down", "tone": "ask"},
+    ])
+
+
+RISK_COMPONENT_LABELS = {
+    "tail_loss": ("极端日损失", "Extreme-day loss"),
+    "drawdown": ("历史回撤", "Historical drawdown"),
+    "volatility": ("价格波动", "Price volatility"),
+    "position_concentration": ("单只股票集中", "Single-stock concentration"),
+    "industry_concentration": ("行业集中", "Sector concentration"),
+}
+
+
+def _risk_component_label(key: str) -> str:
+    zh, en = RISK_COMPONENT_LABELS.get(key, (key, key))
+    return tr(zh, en)
+
+
+def _render_diagnosis(report: dict):
+    assessment = report.get("risk_assessment", {})
+    score = _risk_score(report)
+    level = assessment.get("level", "moderate")
+    labels = {
+        "low": tr("偏低风险", "Low risk"),
+        "moderate": tr("中等风险", "Moderate risk"),
+        "high": tr("偏高风险", "High risk"),
+        "very_high": tr("很高风险", "Very high risk"),
+    }
+    descriptions = {
+        "low": tr("当前损失压力和集中度整体可控，仍建议定期更新持仓。",
+                  "Current loss pressure and concentration appear contained. Keep holdings updated."),
+        "moderate": tr("组合有一定波动和下行压力，需要关注排名靠前的风险来源。",
+                       "The portfolio has meaningful volatility and downside pressure. Review the leading risk drivers."),
+        "high": tr("组合对不利行情较敏感，建议优先降低高贡献持仓或过度集中部分。",
+                   "The portfolio is sensitive to adverse markets. Reduce leading contributors or excessive concentration first."),
+        "very_high": tr("当前尾部损失、回撤或集中度已处于高压区，建议先降风险再扩大仓位。",
+                        "Tail loss, drawdown, or concentration is in a high-pressure range. Reduce risk before adding exposure."),
+    }
+    top_drivers = assessment.get("top_drivers", [])
+    driver_text = " · ".join(_risk_component_label(key) for key in top_drivers)
+    st.markdown(
+        f"""
+        <div class="fs-risk-diagnosis fs-risk-diagnosis--{level}">
+          <div class="fs-risk-diagnosis__score">
+            <span class="fs-risk-diagnosis__number">{score}</span>
+            <span class="fs-risk-diagnosis__denom">/ 100</span>
+          </div>
+          <div class="fs-risk-diagnosis__copy">
+            <div class="fs-risk-diagnosis__eyebrow">{tr('第 2 步 · 风险体检结论', 'STEP 2 · RISK CHECK RESULT')}</div>
+            <h2>{labels.get(level, labels['moderate'])}</h2>
+            <p>{descriptions.get(level, descriptions['moderate'])}</p>
+            <div class="fs-risk-diagnosis__drivers">{tr('主要来源', 'Leading drivers')}：{driver_text or tr('暂无明显高压项', 'No dominant pressure')}</div>
+          </div>
+          <div class="fs-risk-diagnosis__meter" aria-label="{tr('风险评分', 'Risk score')} {score}/100">
+            <div class="fs-risk-diagnosis__track"><span style="width:{score}%"></span></div>
+            <div class="fs-risk-diagnosis__scale"><span>{tr('低', 'Low')}</span><span>{tr('中', 'Medium')}</span><span>{tr('高', 'High')}</span></div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_risk_drivers(report: dict):
+    assessment = report.get("risk_assessment", {})
+    components = assessment.get("components", {})
+    if components:
+        driver_df = pd.DataFrame({
+            tr("风险来源", "Risk driver"): [_risk_component_label(k) for k in components],
+            tr("压力值", "Pressure"): list(components.values()),
+        }).sort_values(tr("压力值", "Pressure"))
+        fig = px.bar(
+            driver_df,
+            x=tr("压力值", "Pressure"), y=tr("风险来源", "Risk driver"),
+            orientation="h", text=tr("压力值", "Pressure"),
+            title=tr("哪些因素在抬高风险？", "What is pushing risk higher?"),
+            range_x=[0, 100],
+        )
+        fig.update_traces(
+            marker_color=[PLOTLY_COLORS["ask"] if value >= 70 else PLOTLY_COLORS["primary"]
+                          for value in driver_df[tr("压力值", "Pressure")]],
+            texttemplate="%{text:.0f}", textposition="outside",
+            hovertemplate="%{y}<br>" + tr("压力值：", "Pressure: ") + "%{x:.0f}/100<extra></extra>",
+        )
+        _style_fig(fig, height=320, xaxis_title=tr("压力值（0-100）", "Pressure (0-100)"),
+                   yaxis_title="", showlegend=False, margin=dict(t=56, b=40, l=24, r=36))
+        show_plotly(fig)
+        st.caption(tr(
+            "压力值用于比较不同风险来源，不是亏损概率。综合分按尾部损失 30%、回撤 25%、波动 20%、个股集中 15%、行业集中 10% 加权。",
+            "Pressure compares risk drivers; it is not a loss probability. The score weights tail loss 30%, drawdown 25%, volatility 20%, stock concentration 15%, and sector concentration 10%.",
+        ))
+
+
+def _build_actions(report: dict) -> list[str]:
+    assessment = report.get("risk_assessment", {})
+    holdings = sorted(report.get("holdings", []), key=lambda item: item.get("shapley_share", 0), reverse=True)
+    actions = []
+    for driver in assessment.get("top_drivers", []):
+        if driver == "position_concentration" and holdings:
+            top = max(holdings, key=lambda item: item.get("account_weight", item.get("weight", 0)))
+            weight = top.get("account_weight", top.get("weight", 0))
+            actions.append(tr(
+                f"检查最大持仓「{top['name']}」：它占账户 {weight:.1%}。如果超出你的单股上限，可分批降低仓位。",
+                f"Review the largest holding, {top['name']}, at {weight:.1%} of the account. Trim gradually if this exceeds your single-stock limit.",
+            ))
+        elif driver == "industry_concentration":
+            factor = report.get("factor", {})
+            industries = factor.get("industry_weights", {})
+            if industries:
+                name, weight = max(industries.items(), key=lambda item: item[1])
+                actions.append(tr(
+                    f"分散「{name}」行业暴露：当前占账户 {weight:.1%}，可考虑增加低相关行业或现金缓冲。",
+                    f"Diversify the {name} sector exposure, currently {weight:.1%} of the account, with lower-correlated sectors or more cash.",
+                ))
+        elif driver == "tail_loss":
+            amount = report["var_amounts"]["cvar95_amount"]
+            actions.append(tr(
+                f"先确认你能否承受约 ¥{amount:,.0f} 的极端单日平均损失；若不能，优先降低股票总仓位。",
+                f"Confirm you can tolerate an average extreme-day loss near ¥{amount:,.0f}. If not, reduce total equity exposure first.",
+            ))
+        elif driver == "drawdown":
+            actions.append(tr(
+                f"为账户设定可接受的回撤上限。历史样本中最大回撤为 {report['summary']['max_drawdown']:.1%}。",
+                f"Set an acceptable account drawdown limit. The historical sample reached {report['summary']['max_drawdown']:.1%}.",
+            ))
+        elif driver == "volatility":
+            if holdings:
+                top = holdings[0]
+                actions.append(tr(
+                    f"优先检查风险贡献最高的「{top['name']}」（占组合风险 {top['shapley_share']:.1%}），而不是只看它最近是否盈利。",
+                    f"Review {top['name']} first; it contributes {top['shapley_share']:.1%} of portfolio risk. Do not focus only on its recent profit.",
+                ))
+    if not actions:
+        actions.append(tr("当前没有明显高压项；建议在仓位变化或市场剧烈波动后重新分析。",
+                          "No dominant pressure is visible. Re-run the analysis after position changes or sharp market moves."))
+    return list(dict.fromkeys(actions))[:3]
+
+
+def _render_actions(report: dict):
+    section_title(tr("建议动作", "Suggested actions"),
+                  tr("按影响大小排序", "ORDERED BY IMPACT"))
+    actions = _build_actions(report)
+    for index, action in enumerate(dict.fromkeys(actions)):
+        alert_row(f"<strong>{index + 1}</strong>&nbsp;&nbsp;{html.escape(action)}",
+                  level="danger" if report.get("risk_assessment", {}).get("level") in {"high", "very_high"} else "warn",
+                  icon="arrow-right")
+
+
+def _build_findings(report: dict) -> list[str]:
+    assessment = report.get("risk_assessment", {})
+    findings = []
+    drivers = assessment.get("top_drivers", [])
+    if drivers:
+        findings.append(tr(
+            "主要风险来源是" + "、".join(_risk_component_label(key) for key in drivers) + "。",
+            "The leading risk drivers are " + ", ".join(_risk_component_label(key) for key in drivers) + ".",
+        ))
+
+    holdings = sorted(
+        report.get("holdings", []),
+        key=lambda item: item.get("shapley_share", 0),
+        reverse=True,
+    )
+    if holdings:
+        top = holdings[0]
+        account_weight = top.get("account_weight", top.get("weight", 0))
+        findings.append(tr(
+            f"「{top['name']}」贡献了 {top['shapley_share']:.1%} 的组合风险，"
+            f"占账户资金 {account_weight:.1%}。",
+            f"{top['name']} contributes {top['shapley_share']:.1%} of portfolio risk "
+            f"and {account_weight:.1%} of account value.",
+        ))
+
+    stress_rows = [
+        row for row in report.get("stress_tests", [])
+        if row.get("pnl_amount") is not None
+    ]
+    if stress_rows:
+        worst = min(stress_rows, key=lambda row: row["pnl_amount"])
+        findings.append(tr(
+            f"在已测试情景中，「{worst['scenario']}」影响最大，估算损失约 "
+            f"¥{abs(worst['pnl_amount']):,.0f}。",
+            f"Among tested scenarios, {worst['scenario']} has the largest impact, "
+            f"with an estimated loss of about ¥{abs(worst['pnl_amount']):,.0f}.",
+        ))
+    return findings[:3]
+
+
+def _simple_report_html(report: dict) -> str:
+    """生成可打印、可独立打开的一页 HTML 风险简报。"""
+    assessment = report.get("risk_assessment", {})
+    account = report["account"]
+    summary = report["summary"]
+    amounts = report["var_amounts"]
+    level = assessment.get("level", "moderate")
+    level_text = {
+        "low": tr("偏低", "Low"),
+        "moderate": tr("中等", "Moderate"),
+        "high": tr("偏高", "High"),
+        "very_high": tr("很高", "Very high"),
+    }.get(level, level)
+    score = assessment.get("score", _risk_score(report))
+    exposure = assessment.get(
+        "stock_exposure",
+        account["stock_value"] / account["nav"] if account["nav"] else 0,
+    )
+    findings = _build_findings(report)
+    actions = _build_actions(report)
+
+    def esc(value) -> str:
+        return html.escape(str(value))
+
+    def list_html(items: list[str]) -> str:
+        return "".join(f"<li>{esc(item)}</li>" for item in items)
+
+    holding_rows = []
+    for item in sorted(
+        report.get("holdings", []),
+        key=lambda row: row.get("account_weight", row.get("weight", 0)),
+        reverse=True,
+    ):
+        holding_rows.append(
+            "<tr>"
+            f"<td>{esc(item['name'])}</td>"
+            f"<td>{esc(item['ts_code'])}</td>"
+            f"<td>{item.get('account_weight', item.get('weight', 0)):.1%}</td>"
+            f"<td>{item.get('shapley_share', 0):.1%}</td>"
+            "</tr>"
+        )
+
+    stress_rows = []
+    downside = sorted(
+        (row for row in report.get("stress_tests", []) if (row.get("pnl_amount") or 0) < 0),
+        key=lambda row: row["pnl_amount"],
+    )[:3]
+    for row in downside:
+        stress_rows.append(
+            "<tr>"
+            f"<td>{esc(row['scenario'])}</td>"
+            f"<td>{row['portfolio_pnl']:.1%}</td>"
+            f"<td>−¥{abs(row['pnl_amount']):,.0f}</td>"
+            "</tr>"
+        )
+
+    title = tr("FinSight 组合风险简报", "FinSight Portfolio Risk Brief")
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; background: #f8fafc; color: #0f172a;
+          font-family: Inter, "Microsoft YaHei", Arial, sans-serif; }}
+  main {{ max-width: 920px; margin: 32px auto; padding: 32px;
+          background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; }}
+  header {{ display: flex; justify-content: space-between; gap: 24px;
+            padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; }}
+  h1 {{ margin: 0 0 8px; font-size: 26px; }}
+  h2 {{ margin: 28px 0 12px; font-size: 17px; }}
+  p, li, td, th {{ font-size: 14px; line-height: 1.65; }}
+  .muted {{ color: #64748b; }}
+  .score {{ min-width: 150px; padding: 16px; text-align: center;
+            background: #eff6ff; border-radius: 12px; }}
+  .score strong {{ display: block; color: #2563eb; font-size: 32px; }}
+  .metrics {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px; }}
+  .metric {{ padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; }}
+  .metric span {{ display: block; color: #64748b; font-size: 12px; }}
+  .metric strong {{ display: block; margin-top: 8px; font-size: 20px; }}
+  .two {{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }}
+  .box {{ padding: 0 18px; border-left: 3px solid #2563eb; }}
+  table {{ width: 100%; border-collapse: collapse; }}
+  th, td {{ padding: 9px 10px; text-align: left; border-bottom: 1px solid #e5e7eb; }}
+  th {{ color: #64748b; font-size: 12px; }}
+  footer {{ margin-top: 28px; padding-top: 16px; border-top: 1px solid #e5e7eb;
+            color: #64748b; font-size: 12px; line-height: 1.6; }}
+  @media print {{ body {{ background: #fff; }} main {{ margin: 0; border: 0; }} }}
+  @media (max-width: 700px) {{
+    main {{ margin: 0; padding: 20px; border: 0; border-radius: 0; }}
+    header, .two {{ display: block; }} .score {{ margin-top: 16px; }}
+    .metrics {{ grid-template-columns: 1fr 1fr; }}
+  }}
+</style>
+</head>
+<body><main>
+  <header>
+    <div>
+      <h1>{esc(title)}</h1>
+      <p class="muted">{tr("数据截止", "Data as of")} {esc(report['as_of'])}
+      · {tr("行情来源", "Source")} {esc(report['data_source'])}
+      · {len(report.get('holdings', []))} {tr("项持仓", "holdings")}</p>
+    </div>
+    <div class="score"><span>{tr("综合风险", "Overall risk")}</span>
+      <strong>{esc(level_text)}</strong><small>{score}/100</small></div>
+  </header>
+  <div class="metrics">
+    <div class="metric"><span>{tr("账户总资产", "Account value")}</span><strong>¥{account['nav']:,.0f}</strong></div>
+    <div class="metric"><span>{tr("股票仓位", "Equity exposure")}</span><strong>{exposure:.1%}</strong></div>
+    <div class="metric"><span>{tr("约 20 天一遇损失线", "1-in-20-day loss")}</span><strong>¥{amounts['var95_amount']:,.0f}</strong></div>
+    <div class="metric"><span>{tr("历史最大跌幅", "Max drawdown")}</span><strong>{summary['max_drawdown']:.1%}</strong></div>
+  </div>
+  <div class="two">
+    <section><h2>{tr("主要发现", "Key findings")}</h2><div class="box"><ol>{list_html(findings)}</ol></div></section>
+    <section><h2>{tr("建议动作", "Suggested actions")}</h2><div class="box"><ol>{list_html(actions)}</ol></div></section>
+  </div>
+  <h2>{tr("持仓概览", "Holdings overview")}</h2>
+  <table><thead><tr><th>{tr("名称", "Name")}</th><th>{tr("代码", "Ticker")}</th>
+    <th>{tr("账户占比", "Account share")}</th><th>{tr("风险贡献", "Risk share")}</th></tr></thead>
+    <tbody>{''.join(holding_rows)}</tbody></table>
+  <h2>{tr("最不利的三个压力情景", "Three most adverse stress scenarios")}</h2>
+  <table><thead><tr><th>{tr("情景", "Scenario")}</th><th>{tr("组合影响", "Portfolio impact")}</th>
+    <th>{tr("估算损失", "Estimated loss")}</th></tr></thead><tbody>{''.join(stress_rows)}</tbody></table>
+  <footer>{tr(
+      "说明：风险简报使用账户总资产口径，现金作为风险缓冲；主要损失估计在等权历史法和近期加权历史法中取更保守值。"
+      "压力测试和历史结果不是未来收益或最大损失的保证。",
+      "Note: This brief uses total account value and treats cash as a risk buffer. The primary loss estimate takes the more "
+      "conservative of equal-weighted and recency-weighted historical methods. Stress tests and historical results do not "
+      "guarantee future returns or maximum losses."
+  )}</footer>
+</main></body></html>"""
+
+
+def _render_simple_report(report: dict):
+    section_title(tr("一页风险简报", "One-page risk brief"),
+                  tr("结论 · 发现 · 行动", "CONCLUSION · FINDINGS · ACTION"))
+    account = report["account"]
+    assessment = report.get("risk_assessment", {})
+    exposure = assessment.get(
+        "stock_exposure",
+        account["stock_value"] / account["nav"] if account["nav"] else 0,
+    )
+    st.markdown(
+        f"""
+        <div class="fs-report-facts">
+          <span>{tr('账户总资产', 'Account value')} <strong>¥{account['nav']:,.0f}</strong></span>
+          <span>{tr('股票仓位', 'Equity exposure')} <strong>{exposure:.1%}</strong></span>
+          <span>{tr('持仓数量', 'Holdings')} <strong>{len(report.get('holdings', []))}</strong></span>
+          <span>{tr('数据截止', 'As of')} <strong>{html.escape(report['as_of'])}</strong></span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    left, right = st.columns(2)
+    with left:
+        with st.container(border=True):
+            st.markdown(f"#### {tr('主要发现', 'Key findings')}")
+            for finding in _build_findings(report):
+                st.markdown(f"- {finding}")
+    with right:
+        with st.container(border=True):
+            st.markdown(f"#### {tr('建议动作', 'Suggested actions')}")
+            for action in _build_actions(report):
+                st.markdown(f"- {action}")
+
+    report_html = _simple_report_html(report)
+    st.download_button(
+        tr("下载一页风险简报", "Download one-page risk brief"),
+        data=report_html.encode("utf-8"),
+        file_name=f"FinSight_risk_brief_{report['as_of']}.html",
+        mime="text/html",
+        icon=":material/download:",
+        use_container_width=True,
+    )
+    st.caption(tr(
+        "下载后可直接用浏览器打开或打印为 PDF。",
+        "Open the downloaded file in a browser or print it as PDF.",
+    ))
 
 
 def _render_var_table(report: dict):
@@ -143,6 +581,8 @@ def _render_var_table(report: dict):
     method_names = {
         "parametric": tr("参数法（正态）", "Parametric (Normal)"),
         "historical": tr("历史模拟法", "Historical Simulation"),
+        "weighted_historical": tr("时间加权历史法（近期更重）",
+                                  "Recency-weighted historical"),
         "monte_carlo": tr("蒙特卡洛法", "Monte Carlo"),
     }
     rows = []
@@ -155,8 +595,10 @@ def _render_var_table(report: dict):
             "99% CVaR": f"{vc['99'][m_key]['cvar']:.2%}",
         })
     st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-    st.caption(tr("比例口径为占股票市值；顶部指标卡同时给出金额口径（历史法）。",
-                  "Percentages are relative to stock value; the cards above also show historical-method amounts."))
+    st.caption(tr(
+        "比例均占账户总资产。主要结论在等权历史法与近期加权历史法中取更保守值：既反映近期变化，也避免忽略长样本的尾部损失。",
+        "All percentages use total account value. The primary conclusion takes the more conservative of equal-weighted and recency-weighted historical estimates, reflecting recent changes without ignoring long-sample tail losses.",
+    ))
 
 
 def _style_fig(fig, **layout_kw):
@@ -175,8 +617,8 @@ def _render_curves(report: dict):
             fill="tozeroy",
             fillcolor="rgba(37, 99, 235, 0.08)",
         ))
-        _style_fig(fig, title=tr("组合净值曲线（当前权重口径，归一）",
-                                 "Portfolio NAV (current weights, normalized)"), height=340)
+        _style_fig(fig, title=tr("如果一直持有当前组合，1 元历史上会如何变化",
+                                 "How CNY 1 would have changed with today's portfolio"), height=340)
         show_plotly(fig)
     with col2:
         fig = go.Figure(go.Scatter(
@@ -185,7 +627,8 @@ def _render_curves(report: dict):
             line=dict(color=PLOTLY_COLORS["ask"], width=2),
             fillcolor="rgba(220, 38, 38, 0.1)",
         ))
-        _style_fig(fig, title=tr("回撤曲线", "Drawdown"), height=340, yaxis_tickformat=".1%")
+        _style_fig(fig, title=tr("历史上距离前期高点有多远", "Historical decline from prior peaks"),
+                   height=340, yaxis_tickformat=".1%")
         show_plotly(fig)
 
 
@@ -266,6 +709,72 @@ def _render_shapley(report: dict):
     ))
 
 
+def _render_investor_sources(report: dict):
+    df = pd.DataFrame(report["holdings"]).copy()
+    if df.empty:
+        return
+    df["account_weight"] = df.get("account_weight", df["weight"])
+    df = df.sort_values("shapley_share", ascending=False).head(10)
+    long_df = pd.concat([
+        pd.DataFrame({
+            tr("持仓", "Holding"): df["name"],
+            tr("占比", "Share"): df["shapley_share"],
+            tr("类型", "Type"): tr("风险贡献", "Share of total risk"),
+        }),
+        pd.DataFrame({
+            tr("持仓", "Holding"): df["name"],
+            tr("占比", "Share"): df["account_weight"],
+            tr("类型", "Type"): tr("资金占比", "Share of account value"),
+        }),
+    ], ignore_index=True)
+    fig = px.bar(
+        long_df, x=tr("占比", "Share"), y=tr("持仓", "Holding"),
+        color=tr("类型", "Type"), orientation="h", barmode="group",
+        title=tr("哪些持仓的风险高于它的资金占比？",
+                 "Which holdings contribute more risk than capital?"),
+        color_discrete_map={
+            tr("风险贡献", "Share of total risk"): PLOTLY_COLORS["ask"],
+            tr("资金占比", "Share of account value"): PLOTLY_COLORS["primary"],
+        },
+    )
+    _style_fig(fig, height=max(340, len(df) * 42), xaxis_tickformat=".0%",
+               yaxis=dict(autorange="reversed", gridcolor=PLOTLY_COLORS["grid"]),
+               margin=dict(t=64, b=36, l=24, r=24))
+    show_plotly(fig)
+    st.caption(tr(
+        "红色明显高于蓝色，说明该持仓对组合波动的影响高于它占用的资金，是更值得优先检查的风险来源。",
+        "When red clearly exceeds blue, the holding affects portfolio volatility more than the capital it uses and deserves priority review.",
+    ))
+
+
+def _render_investor_stress(report: dict):
+    df = pd.DataFrame(report.get("stress_tests", []))
+    if df.empty:
+        return
+    downside = df[df["portfolio_pnl"] < 0].nsmallest(6, "portfolio_pnl").sort_values("portfolio_pnl")
+    if downside.empty:
+        return
+    fig = px.bar(
+        downside, x="pnl_amount", y="scenario", orientation="h",
+        title=tr("如果压力情景发生，当前账户可能损失多少？",
+                 "How much might the account lose in stress scenarios?"),
+        labels={"pnl_amount": tr("估算损益（元）", "Estimated P&L (CNY)"),
+                "scenario": tr("情景", "Scenario")},
+        text="pnl_amount",
+    )
+    fig.update_traces(
+        marker_color=PLOTLY_COLORS["ask"], texttemplate="¥%{text:,.0f}", textposition="outside",
+        hovertemplate="%{y}<br>" + tr("估算损益：", "Estimated P&L: ") + "¥%{x:,.0f}<extra></extra>",
+    )
+    _style_fig(fig, height=360, yaxis=dict(autorange="reversed", gridcolor=PLOTLY_COLORS["grid"]),
+               margin=dict(t=64, b=40, l=24, r=64), showlegend=False)
+    show_plotly(fig)
+    st.caption(tr(
+        "压力测试是基于当前持仓与历史关系的估算，不是对未来亏损的保证或上限。",
+        "Stress tests estimate losses from current holdings and historical relationships; they are not guarantees or maximum possible losses.",
+    ))
+
+
 def _render_stress(report: dict):
     df = pd.DataFrame(report["stress_tests"])
     show = pd.DataFrame({
@@ -302,7 +811,8 @@ def _render_holdings(report: dict):
         tr("成本价", "Cost Price"): df["cost_price"].map(lambda x: f"{x:.2f}"),
         tr("现价", "Price"): df["price"].map(lambda x: f"{x:.2f}"),
         tr("市值", "Market Value"): df["market_value"].map(lambda x: f"{x:,.0f}"),
-        tr("权重", "Weight"): df["weight"].map(lambda x: f"{x:.2%}"),
+        tr("占账户比例", "Share of Account"): df.get("account_weight", df["weight"]).map(
+            lambda x: f"{x:.2%}"),
         tr("浮动盈亏", "Unrealized P&L"): df["unrealized_pnl"].map(lambda x: f"{x:+,.0f}"),
         tr("浮盈比例", "Unrealized P&L %"): df["unrealized_pnl_pct"].map(lambda x: f"{x:+.2%}"),
         tr("风险贡献", "Risk Contribution"): df["shapley_vol"].map(lambda x: f"{x:.2%}"),
@@ -352,38 +862,40 @@ def _render_history():
         st.error(tr(f"读取指标历史失败：{exc}", f"Unable to load metric history: {exc}"))
 
 
-def render(role: str):
+def render(role: str | None = None):
+    """渲染统一风险页；保留 role 参数以兼容旧版 Panel 路由。"""
     page_header(
-        tr("组合风险管理", "Portfolio Risk Management"),
-        tr("账户净值、VaR/CVaR、暴露与压力情景 — 专业风险管理台。",
-           "A professional view of NAV, VaR/CVaR, exposures, and stress scenarios."),
-        eyebrow="Panel · Risk Desk",
+        tr("给你的持仓做一次风险体检", "Run a risk check on your holdings"),
+        tr("输入股票和持有数量，看懂可能亏多少、风险来自哪里，以及应先关注什么。",
+           "Enter your stocks and quantities to understand potential losses, where risk comes from, and what to review first."),
+        eyebrow=tr("持仓 → 分析 → 行动", "HOLDINGS → ANALYSIS → ACTION"),
         icon="shield-alert",
-        status=tr("研究员模式" if role == "researcher" else "投资者模式",
-                  "RESEARCHER MODE" if role == "researcher" else "INVESTOR MODE"),
+        status=tr("风险报告", "RISK REPORT"),
     )
 
-    if role == "researcher":
-        p1, p2 = st.columns([3, 1], vertical_alignment="bottom")
-        with p1:
-            cov_method = st.selectbox(
-                tr("协方差估计方法", "Covariance Estimator"),
-                options=list(COV_METHOD_LABELS),
-                format_func=_cov_label,
-            )
-        with p2:
-            if st.button(tr("重新计算", "Recalculate"), use_container_width=True, type="primary"):
-                st.cache_data.clear()
-    else:
-        cov_method = "ledoit_wolf"
-        if st.button(tr("重新计算", "Recalculate"), type="primary"):
-            st.cache_data.clear()
+    try:
+        _portfolio_editor()
+    except ApiError as exc:
+        empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
+        return
+    except Exception as exc:
+        empty_state(
+            tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
+            tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+               f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+            icon="circle-alert",
+        )
+        return
 
-    _portfolio_editor()
+    section_title(tr("第 2 步：生成风险分析", "Step 2: Generate risk analysis"),
+                  tr("使用最新可用行情", "LATEST AVAILABLE MARKET DATA"))
+    cov_method = "ledoit_wolf"
+    if st.button(tr("用当前持仓重新分析", "Reanalyze current holdings"), type="secondary"):
+        st.cache_data.clear()
 
     try:
-        with st.spinner(tr("计算风险报告中（首次运行需拉取行情数据）…",
-                           "Calculating the risk report (the first run fetches market data)…")):
+        with st.spinner(tr("正在分析你的持仓：估算下行损失、集中度与压力情景…",
+                           "Analyzing downside loss, concentration, and stress scenarios…")):
             report = st.cache_data(ttl=600, show_spinner=False)(_load_report)(cov_method)
     except ApiError as exc:
         st.error(str(exc))
@@ -405,44 +917,43 @@ def render(role: str):
         report["data_source"], tr("模拟数据（真实数据源均不可用）",
                                   "Simulated data (live sources unavailable)"))
     ticker_bar([
-        ("AS OF", report["as_of"]),
-        ("SOURCE", source_label),
-        ("OBS", f"{report['n_obs']}d"),
-        ("COV", _cov_label(report["cov_method"])),
+        (tr("数据截止", "AS OF"), report["as_of"]),
+        (tr("行情", "SOURCE"), source_label),
     ])
+    if report["data_source"] == "synthetic":
+        alert_row(tr(
+            "<strong>当前使用模拟行情。</strong>以下数字只适合演示功能，不应用于真实投资决策。配置 Tushare 或可用的 AkShare 数据后再作正式评估。",
+            "<strong>Simulated market data is in use.</strong> The figures below demonstrate the feature only and should not guide real investment decisions. Configure Tushare or available AkShare data for a real assessment.",
+        ), level="warn")
 
-    _render_account(report)
+    _render_diagnosis(report)
     _render_summary(report)
-    _render_alerts(report)
+    _render_simple_report(report)
 
-    if role == "investor":
-        section_title("VaR / CVaR", "THREE METHODS")
-        _render_var_table(report)
-        section_title(tr("净值与回撤曲线", "Curves"), "NAV · DRAWDOWN")
-        _render_curves(report)
-        section_title(tr("持仓明细", "Holdings"), "POSITION BOOK")
-        _render_holdings(report)
-    else:
-        tabs = st.tabs([
-            tr("VaR/CVaR 与净值", "VaR/CVaR & NAV"),
-            tr("因子/行业暴露", "Factor / Industry Exposure"),
-            tr("Shapley 风险归因", "Shapley Attribution"),
-            tr("压力测试", "Stress Tests"),
-            tr("持仓明细", "Holdings"),
-            tr("告警与指标历史", "Alerts & Metric History"),
+    with st.expander(tr("查看详细分析与全部数据", "View detailed analysis and all data")):
+        detail_tabs = st.tabs([
+            tr("风险来源", "Risk drivers"),
+            tr("历史与压力测试", "History & stress"),
+            tr("因子与风险归因", "Factors & attribution"),
+            tr("指标与持仓明细", "Metrics & holdings"),
         ])
-        with tabs[0]:
-            section_title(tr("三种方法 VaR / CVaR 对比", "Three-Method VaR / CVaR Comparison"))
-            _render_var_table(report)
+        with detail_tabs[0]:
+            _render_risk_drivers(report)
+            section_title(tr("持仓风险贡献", "Holding risk contribution"),
+                          tr("风险贡献 vs 资金占比", "RISK VS CAPITAL"))
+            _render_investor_sources(report)
+        with detail_tabs[1]:
             _render_curves(report)
-        with tabs[1]:
+            _render_investor_stress(report)
+        with detail_tabs[2]:
             _render_exposures(report)
-        with tabs[2]:
             _render_shapley(report)
-        with tabs[3]:
-            section_title(tr("压力测试", "Stress Tests"), tr("情景 · 回放", "SCENARIOS · REPLAY"))
-            _render_stress(report)
-        with tabs[4]:
+        with detail_tabs[3]:
+            _render_account(report)
+            section_title(tr("多方法 VaR / CVaR 交叉检查",
+                             "Multi-method VaR / CVaR cross-check"))
+            _render_var_table(report)
+            _render_alerts(report)
+            section_title(tr("持仓明细", "Holding details"), "POSITION BOOK")
             _render_holdings(report)
-        with tabs[5]:
             _render_history()

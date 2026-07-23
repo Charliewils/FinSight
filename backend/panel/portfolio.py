@@ -1,4 +1,4 @@
-"""持仓管理：账户模型（股数 + 成本价 + 现金），权重为派生量。
+"""持仓管理：账户模型（股数 + 可选成本价 + 现金），权重为派生量。
 
 存储结构（JSON）：
 {
@@ -62,12 +62,15 @@ def compute_account_state(account: dict, latest_prices: pd.Series) -> dict:
     for h in account["holdings"]:
         code = h["ts_code"]
         price = float(latest_prices[code])
+        # 未填写成本价时以当前价作为展示基准，使浮动盈亏为 0；
+        # 风险计算始终只使用股数和当前市价，不受该展示字段影响。
+        cost_price = float(h.get("cost_price") or price)
         mv = h["shares"] * price
-        cost = h["shares"] * h["cost_price"]
+        cost = h["shares"] * cost_price
         rows.append({
             "ts_code": code,
             "shares": h["shares"],
-            "cost_price": h["cost_price"],
+            "cost_price": cost_price,
             "price": price,
             "market_value": mv,
             "unrealized_pnl": mv - cost,

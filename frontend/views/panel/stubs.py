@@ -1,6 +1,5 @@
 """其他六个模块的框架页面（调用后端桩接口，展示写死的示例数据）。"""
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from frontend.api_client import ApiError, get, post
@@ -14,7 +13,6 @@ from frontend.ui import (
     section_title,
     show_plotly,
 )
-from frontend.ui.components import PLOTLY_COLORS
 
 
 def _stub_banner():
@@ -26,52 +24,10 @@ def _stub_banner():
 
 
 def market_overview():
-    page_header(
-        tr("市场概览", "Market Overview"),
-        tr("指数、情绪与板块轮动的一屏快照。",
-           "A one-screen view of indices, sentiment, and sector rotation."),
-        eyebrow="Panel · Market",
-        icon="layout-dashboard",
-        status="MARKET TAPE",
-    )
-    _stub_banner()
-    try:
-        data = get("/market/overview")
-    except Exception as exc:
-        empty_state(tr("后端未启动或接口异常", "Backend unavailable"), str(exc), icon="circle-alert")
-        return
+    """保留旧路由入口，同时转发到完整市场概览页面。"""
+    from frontend.views.panel.market_overview import render
 
-    cards = []
-    for idx in data["indices"]:
-        chg = idx["change_pct"]
-        cards.append({
-            "label": idx["name"],
-            "value": f"{idx['value']:,.1f}",
-            "delta": f"{chg:+.2f}%",
-            "delta_tone": "up" if chg >= 0 else "down",
-            "tone": "bid" if chg >= 0 else "ask",
-            "icon": "line-chart",
-        })
-    cards.append({
-        "label": tr("市场情绪指数", "Market Sentiment"),
-        "value": f"{data['sentiment_index']}/100",
-        "icon": "activity",
-        "tone": "signal",
-    })
-    metric_grid(cards, columns=min(4, len(cards)))
-
-    section_title(tr("行业板块涨跌", "Sector Performance"), "SECTOR ROTATION")
-    df = pd.DataFrame(data["sector_rotation"])
-    fig = px.bar(
-        df, x="sector", y="change_pct", title=tr("行业板块涨跌", "Sector Performance"),
-        labels={"sector": tr("板块", "Sector"), "change_pct": tr("涨跌幅 %", "Change %")},
-        color="change_pct",
-        color_continuous_scale=[
-            PLOTLY_COLORS["ask"], PLOTLY_COLORS["grid"], PLOTLY_COLORS["bid"],
-        ],
-    )
-    fig.update_layout(**plotly_layout(height=380))
-    show_plotly(fig)
+    render()
 
 
 def simulator():
