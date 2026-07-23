@@ -1,4 +1,4 @@
-"""模块二：行情侦探社（静态 PVP 读图游戏，由 FastAPI 托管）。"""
+"""Module 2: Market Detective Society (static PVP game hosted by FastAPI)."""
 from __future__ import annotations
 
 import urllib.error
@@ -24,8 +24,9 @@ def _api_reachable(timeout_s: float = 1.2) -> bool:
 
 def render() -> None:
     page_header(
-        "行情侦探社",
-        "双人同屏读图对决，6 回合历史行情切片，账户表现 65% + 猜中 25% + 交锋 10%。",
+        "Market Detective Society",
+        "Same-screen chart duel — 6 rounds, return 65% + hits 25% + duels 10%. "
+        "UI defaults to English; switch EN / 中文 inside the game.",
         eyebrow="Game · Market Detective",
         icon="gamepad-2",
         status="LIVE",
@@ -33,13 +34,13 @@ def render() -> None:
 
     if not _api_reachable():
         st.error(
-            "后端未就绪，无法加载对局页。请在仓库根目录运行："
-            "`python scripts/start.py`（或单独启动 "
-            "`uvicorn backend.main:app --reload --port 8000`）。"
+            "Backend is not ready. From the repo root run "
+            "`python scripts/start.py` (or "
+            "`uvicorn backend.main:app --port 8000`)."
         )
         st.code(DETECTIVE_URL, language=None)
         return
 
-    st.link_button("全屏打开对局", DETECTIVE_URL, type="primary")
-    st.caption(f"对局页：{DETECTIVE_URL}")
+    st.link_button("Open full-screen duel", DETECTIVE_URL, type="primary")
+    st.caption(f"Game URL: {DETECTIVE_URL}")
     components.iframe(DETECTIVE_URL, height=920, scrolling=True)

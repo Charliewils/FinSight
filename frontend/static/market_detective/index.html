@@ -1,60 +1,71 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="行情侦探社，双人 PVP 读图决策游戏。" />
-    <title>行情侦探社 | 双人对战</title>
-    <link rel="stylesheet" href="./style.css" />
+    <meta name="description" content="Market Detective Society — a two-player chart-reading duel." />
+    <title>Market Detective Society | Duel</title>
+    <link rel="stylesheet" href="./style.css?v=i18n2" />
   </head>
   <body>
-    <a class="skip-link" href="#game-main">跳到游戏内容</a>
+    <a class="skip-link" href="#game-main" data-i18n="skipLink">Skip to game</a>
 
-    <section id="lobby-screen" class="lobby-screen" aria-label="案件建档">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en" id="lang-en">EN</button>
+      <button type="button" class="lang-btn" data-lang="zh" id="lang-zh">中文</button>
+    </div>
+
+    <section id="lobby-screen" class="lobby-screen" data-i18n-aria="lobbyAria" aria-label="Case intake">
       <form id="lobby-form" class="lobby-file">
-        <div class="lobby-mark" aria-hidden="true">探</div>
-        <p class="section-label">行情侦探社 · 建立新档案</p>
-        <h1>选一桩旧案，<br />写下你的名字。</h1>
-        <p class="lobby-copy">所有走势来自预设历史切片，价格变化只在结算时揭开。</p>
+        <div class="lobby-mark" data-brand-mark aria-hidden="true">MD</div>
+        <p class="section-label" data-i18n="lobbyLabel">Market Detective Society · New file</p>
+        <h1 data-i18n-html="lobbyTitle">Pick a cold case,<br />write your name.</h1>
+        <p class="lobby-copy" data-i18n="lobbyCopy">All moves come from preset market slices. Prices only unlock at settlement.</p>
 
         <div class="lobby-grid">
-          <label>你的侦探代号<input id="player-a-input" name="playerA" maxlength="12" value="顾临川" required /></label>
-          <label id="player-b-field">对手的侦探代号<input id="player-b-input" name="playerB" maxlength="12" value="林见微" required /></label>
-          <label>案件时期<select id="pack-select" name="pack"></select></label>
-          <label>对手类型<select id="opponent-select" name="opponent"><option value="friend">同屏好友</option><option value="ai">AI 侦探</option></select></label>
-          <label id="ai-profile-field">AI 风格<select id="ai-profile-select" name="aiProfile"><option value="steady">稳健派</option><option value="momentum">趋势派</option><option value="contrarian">逆向派</option></select></label>
+          <label><span data-i18n="yourCodename">Your detective codename</span><input id="player-a-input" name="playerA" maxlength="12" value="Gu Linchuan" required /></label>
+          <label id="player-b-field"><span data-i18n="opponentCodename">Opponent codename</span><input id="player-b-input" name="playerB" maxlength="12" value="Lin Jianwei" required /></label>
+          <label><span data-i18n="casePeriod">Case period</span><select id="pack-select" name="pack"></select></label>
+          <label><span data-i18n="opponentType">Opponent type</span><select id="opponent-select" name="opponent"><option value="friend" data-i18n="opponentFriend">Same-screen friend</option><option value="ai" data-i18n="opponentAi">AI detective</option></select></label>
+          <label id="ai-profile-field"><span data-i18n="aiStyle">AI style</span><select id="ai-profile-select" name="aiProfile"><option value="steady" data-i18n="aiSteady">Steady</option><option value="momentum" data-i18n="aiMomentum">Momentum</option><option value="contrarian" data-i18n="aiContrarian">Contrarian</option></select></label>
         </div>
 
-        <p id="lobby-helper" class="lobby-helper">同屏模式公开所有线索，双方依次封存选择。</p>
-        <button class="primary-action lobby-start" type="submit">翻开案件</button>
-        <section class="local-records" aria-label="本机战绩榜"><div><p class="section-label">本机战绩榜</p><small>只保存在这台设备</small></div><ol id="local-record-list"></ol></section>
+        <p id="lobby-helper" class="lobby-helper" data-i18n="lobbyHelperFriend">Same-screen mode shares every clue. Players seal choices in turn.</p>
+        <button class="primary-action lobby-start" type="submit" data-i18n="openCase">Open the case</button>
+        <section class="local-records" data-i18n-aria="localRecordsAria" aria-label="Local leaderboard">
+          <div>
+            <p class="section-label" data-i18n="localRecords">Local leaderboard</p>
+            <small data-i18n="localRecordsNote">Saved on this device only</small>
+          </div>
+          <ol id="local-record-list"></ol>
+        </section>
       </form>
     </section>
 
     <div class="app-shell">
-      <aside class="case-file" aria-label="对局档案">
+      <aside class="case-file" data-i18n-aria="caseFileAria" aria-label="Case file">
         <div class="brand-lockup">
-          <span class="brand-mark" aria-hidden="true">探</span>
+          <span class="brand-mark" data-brand-mark aria-hidden="true">MD</span>
           <div>
             <p class="eyebrow">MARKET DETECTIVE SOCIETY</p>
-            <h1>行情侦探社</h1>
+            <h1 data-i18n="brandName">Market Detective</h1>
           </div>
         </div>
 
         <div class="case-meta">
-          <p>案件编号</p>
+          <p data-i18n="caseNumber">Case number</p>
           <strong id="case-id">CN-2024-041</strong>
-          <span>预设行情切片 · 同屏双人局</span>
+          <span data-i18n="caseMeta">Preset market slice · same-screen duel</span>
         </div>
 
-        <nav class="round-list" aria-label="回合进度">
-          <p class="section-label">案件进度</p>
+        <nav class="round-list" data-i18n-aria="roundProgressAria" aria-label="Round progress">
+          <p class="section-label" data-i18n="caseProgress">Case progress</p>
           <ol id="round-list"></ol>
         </nav>
 
         <div class="sidebar-note">
           <span class="note-pip" aria-hidden="true"></span>
-          所有价格均来自预设历史切片，后续走势在结算前隐藏。
+          <span data-i18n="sidebarNote">All prices come from preset slices. Later moves stay sealed until settlement.</span>
         </div>
       </aside>
 
@@ -62,142 +73,149 @@
         <header class="topbar">
           <div class="round-status">
             <span class="live-dot" aria-hidden="true"></span>
-            <span id="round-label">第 1 / 6 回合</span>
+            <span id="round-label">Round 1 / 6</span>
             <span class="quiet-divider">·</span>
-            <span id="phase-label">案情研判中</span>
+            <span id="phase-label" data-i18n="phaseReview">Case under review</span>
           </div>
-          <div class="rules-chip">收益 65% <span>+</span> 猜中 25% <span>+</span> 交锋 10%</div>
+          <div class="rules-chip" data-i18n-html="rulesChip">Return 65% <span>+</span> Hits 25% <span>+</span> Duels 10%</div>
         </header>
 
-        <section class="player-strip" aria-label="玩家状态">
+        <section class="player-strip" data-i18n-aria="playerStatusAria" aria-label="Player status">
           <article class="player-summary player-a">
             <div class="player-heading">
               <span class="player-token" aria-hidden="true">🕵️</span>
-              <div><p>侦探 A</p><strong id="player-a-name">顾临川</strong></div>
+              <div><p data-i18n="detectiveA">Detective A</p><strong id="player-a-name">Gu Linchuan</strong></div>
             </div>
-            <div class="value-readout"><span>总资产</span><strong id="value-a">¥100.00</strong></div>
-            <div class="portfolio-line" id="portfolio-a">现金 ¥100.00</div>
-            <div class="duel-readout">交锋章 <strong id="duel-a">0</strong></div>
+            <div class="value-readout"><span data-i18n="totalAssets">Total assets</span><strong id="value-a">¥100000.00</strong></div>
+            <div class="portfolio-line" id="portfolio-a">Cash ¥100000.00</div>
+            <div class="duel-readout"><span data-i18n="duelBadges">Duel badges</span> <strong id="duel-a">0</strong></div>
           </article>
-          <div class="versus" aria-label="对战">VS</div>
+          <div class="versus" data-i18n-aria="versusAria" aria-label="Versus">VS</div>
           <article class="player-summary player-b">
             <div class="player-heading">
               <span class="player-token" aria-hidden="true">🧑‍💼</span>
-              <div><p>侦探 B</p><strong id="player-b-name">林见微</strong></div>
+              <div><p data-i18n="detectiveB">Detective B</p><strong id="player-b-name">Lin Jianwei</strong></div>
             </div>
-            <div class="value-readout"><span>总资产</span><strong id="value-b">¥100.00</strong></div>
-            <div class="portfolio-line" id="portfolio-b">现金 ¥100.00</div>
-            <div class="duel-readout">交锋章 <strong id="duel-b">0</strong></div>
+            <div class="value-readout"><span data-i18n="totalAssets">Total assets</span><strong id="value-b">¥100000.00</strong></div>
+            <div class="portfolio-line" id="portfolio-b">Cash ¥100000.00</div>
+            <div class="duel-readout"><span data-i18n="duelBadges">Duel badges</span> <strong id="duel-b">0</strong></div>
           </article>
         </section>
 
         <section class="scene-grid">
           <article class="evidence-panel main-evidence">
             <div class="panel-kicker">
-              <span class="evidence-tag">共同线索 01</span>
-              <span id="sector-label">消费行业</span>
+              <span class="evidence-tag" data-i18n="sharedClue01">Shared clue 01</span>
+              <span id="sector-label">Consumer</span>
             </div>
             <div class="headline-row">
               <div>
-                <p class="stock-name" id="stock-name">洄星消费</p>
-                <h2 id="event-title">量价背离，市场在等待方向确认</h2>
+                <p class="stock-name" id="stock-name">Huixing Consumer</p>
+                <h2 id="event-title">Heat rises, but price stalls at the gate</h2>
               </div>
               <div class="quote-block">
                 <strong id="quote-price">18.64</strong>
                 <span id="quote-change" class="positive">+1.36%</span>
               </div>
             </div>
-            <canvas id="price-chart" width="960" height="370" aria-label="目标股票二十日价格走势"></canvas>
+            <canvas id="price-chart" width="960" height="370" data-i18n-aria="priceChartAria" aria-label="20-day price path"></canvas>
             <div class="chart-footer">
-              <span>过去 20 天价格</span><span>短期 / 长期平均价格线</span><span>未来 3 天走势已封存</span>
+              <span data-i18n="chartPast20">Past 20 days</span>
+              <span data-i18n="chartAverages">Short / long average lines</span>
+              <span data-i18n="chartSealed">Next 3 days sealed</span>
             </div>
-            <section class="market-board" aria-label="四股行情板">
-              <div class="market-board-head"><span>可交易股票</span><small id="case-target">案件目标</small></div>
+            <p class="market-data-note" data-i18n="marketDataNote">Historical OHLC sample · Q1 2024 · offline case data. Story clues are game-authored.</p>
+            <section class="market-board" data-i18n-aria="marketBoardAria" aria-label="Four-stock board">
+              <div class="market-board-head"><span data-i18n="tradableStocks">Tradable stocks</span><small id="case-target">Case target</small></div>
               <div id="market-board-list" class="market-board-list"></div>
             </section>
-            <section class="clue-board" aria-label="文字线索">
+            <section class="clue-board" data-i18n-aria="clueBoardAria" aria-label="Text clues">
               <div class="clue-board-head">
-                <span>侦探社线索板</span>
-                <small>先看图，再判断这些信息是否支持你的结论</small>
+                <span data-i18n="clueBoardTitle">Detective clue board</span>
+                <small data-i18n="clueBoardHint">Read the chart first, then check whether these notes support your call</small>
               </div>
               <div id="clue-list" class="clue-list"></div>
               <details class="plain-language-guide">
-                <summary>看不懂图？打开小抄</summary>
-                <p><strong>价格轨迹</strong>看它最近是一路走高、走低，还是来回摆动。<strong>交易热度</strong>看有多少人在买卖，热度突然变高不一定就是好事。<strong>表现对比</strong>看这只股票和同类公司是不是在一起变强。</p>
+                <summary data-i18n="guideSummary">Need a cheat sheet?</summary>
+                <p data-i18n-html="guideBody"><strong>Price path</strong> shows whether it has been climbing, falling, or chopping. <strong>Trading heat</strong> shows how busy the tape is — a sudden spike is not always bullish. <strong>Relative strength</strong> shows whether peers moved with it.</p>
               </details>
             </section>
           </article>
 
           <aside class="analysis-rail">
             <article class="evidence-panel compact-evidence">
-              <div class="panel-kicker"><span class="evidence-tag">共同线索 02</span><span>和同类公司的表现对比</span></div>
-              <canvas id="strength-chart" width="430" height="172" aria-label="目标股票与同类公司的表现对比"></canvas>
-              <p id="market-note">同期行业指数强于沪深市场，但个股尚未完成突破。</p>
+              <div class="panel-kicker"><span class="evidence-tag" data-i18n="sharedClue02">Shared clue 02</span><span data-i18n="peerCompare">Vs peer names</span></div>
+              <canvas id="strength-chart" width="430" height="172" data-i18n-aria="strengthChartAria" aria-label="Target vs peer performance"></canvas>
+              <p id="market-note">Peers look firm, but this name has not cleared the prior high.</p>
             </article>
             <article class="event-note">
-              <span class="event-stamp">背景资料</span>
-              <p id="event-copy">消费刺激政策预期升温，市场正在重新评估可选消费板块。</p>
+              <span class="event-stamp" data-i18n="backgroundBrief">Background</span>
+              <p id="event-copy">Hopes of a consumer rebound are rising, and optional names are being re-priced.</p>
             </article>
           </aside>
         </section>
 
-        <section class="action-deck" aria-label="本回合操作">
-          <div class="action-copy">
-            <p class="section-label">下一步</p>
-            <h2 id="action-heading">侦探 A 封存选择</h2>
-            <p id="action-detail">双方提交后，系统才会揭示后续历史走势。</p>
+        <section id="investigation-controls" class="investigation-controls" aria-live="polite">
+          <div>
+            <p id="investigation-kicker" class="section-label">Case brief</p>
+            <strong id="investigation-title">Read the first signal before opening the file.</strong>
           </div>
-          <button id="open-turn" class="primary-action" type="button">侦探 A 开始研判</button>
+          <div class="investigation-actions">
+            <button id="review-full-board" class="secondary-action compact-action" type="button">View full board</button>
+            <button id="advance-investigation" class="primary-action compact-action" type="button">Open first clue</button>
+          </div>
+        </section>
+
+        <section class="action-deck" data-i18n-aria="actionDeckAria" aria-label="Round actions">
+          <div class="action-copy">
+            <p class="section-label" data-i18n="nextStep">Next step</p>
+            <h2 id="action-heading">Detective A seals a choice</h2>
+            <p id="action-detail">Later moves unlock only after both players submit.</p>
+          </div>
+          <button id="open-turn" class="primary-action" type="button">Detective A starts sealing</button>
         </section>
       </main>
     </div>
 
-    <section id="turn-screen" class="turn-screen hidden" aria-live="polite" aria-label="封存决策区">
+    <section id="turn-screen" class="turn-screen hidden" aria-live="polite" data-i18n-aria="turnScreenAria" aria-label="Seal decision">
       <div class="turn-shell">
         <header class="turn-header">
-          <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">侦探 A 封存选择</p></div>
-          <div class="turn-actions"><span class="lock-status">对手请转身，封存后只显示完成状态</span><button id="back-to-board" class="back-to-board" type="button">回看行情板</button></div>
+          <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">Detective A seals a choice</p></div>
+          <div class="turn-actions"><span class="lock-status" data-i18n="lockStatus">Opponent: look away. After sealing, only “done” is shown.</span><button id="back-to-board" class="back-to-board" type="button" data-i18n="backToBoard">Back to board</button></div>
         </header>
         <div class="turn-layout">
           <section class="decision-brief">
-            <p class="section-label">公共线索已展开</p>
-            <h2>现在写下你的判断，<br />别让对手看到。</h2>
-            <p>所有股票都可在主界面的行情板查看。只有案件目标会参与本回合的走势猜测和交锋。</p>
-            <div class="brief-stamp">封存后不可修改</div>
+            <p class="section-label" data-i18n="phaseCluesOpen">Shared clues are live</p>
+            <h2 data-i18n-html="decisionBriefTitle">Write your call now.<br />Don’t let your opponent see it.</h2>
+            <p data-i18n="decisionBriefCopy">Every stock is on the market board. Only the case target counts for this round’s forecast and duel.</p>
+            <div class="brief-stamp" data-i18n="briefStamp">Locked after sealing</div>
           </section>
 
           <form id="decision-form" class="decision-form">
             <fieldset>
-              <legend>猜一猜目标股票接下来怎么走</legend>
+              <legend data-i18n="forecastLegend">Call the target’s next move</legend>
               <div class="choice-row forecast-row">
-                <label><input type="radio" name="forecast" value="up" checked /><span>上涨</span></label>
-                <label><input type="radio" name="forecast" value="flat" /><span>震荡</span></label>
-                <label><input type="radio" name="forecast" value="down" /><span>下跌</span></label>
+                <label><input type="radio" name="forecast" value="up" checked /><span data-i18n="forecastUp">Up</span></label>
+                <label><input type="radio" name="forecast" value="flat" /><span data-i18n="forecastFlat">Flat</span></label>
+                <label><input type="radio" name="forecast" value="down" /><span data-i18n="forecastDown">Down</span></label>
               </div>
             </fieldset>
 
-            <fieldset>
-              <legend>账户要怎么做</legend>
-              <div class="choice-row action-row">
-                <label><input type="radio" name="action" value="buy" checked /><span>买入</span></label>
-                <label><input type="radio" name="action" value="sell" /><span>卖出</span></label>
-                <label><input type="radio" name="action" value="hold" /><span>持有</span></label>
-              </div>
+            <fieldset class="order-fieldset">
+              <legend data-i18n="tradeBasket">Trade basket</legend>
+              <p id="order-helper" class="order-helper">Add up to 3 orders. Sells settle before buys.</p>
+              <div id="order-list" class="order-list"></div>
+              <button id="add-order" class="add-order" type="button">Add order</button>
+              <p id="order-summary" class="order-summary">No orders entered. Cash and positions stay unchanged.</p>
             </fieldset>
-
-            <label class="stock-select-label" for="stock-select">本次操作标的</label>
-            <select id="stock-select" name="stock"></select>
-            <label class="stock-select-label" for="trade-quantity">买卖数量（股）</label>
-            <input id="trade-quantity" class="trade-quantity" name="quantity" type="number" min="100" step="100" value="100" inputmode="numeric" />
-            <p id="action-hint" class="action-hint">请输入股数。买入须为 100 股的整数倍。</p>
             <fieldset class="duel-fieldset">
-              <legend>要不要发起交锋？</legend>
-              <p id="duel-hint" class="duel-hint">本局还有 3 次下战书。猜测不同且有人下战书时，猜对者获得 1 枚交锋章。</p>
+              <legend data-i18n="duelLegend">Issue a challenge?</legend>
+              <p id="duel-hint" class="duel-hint" data-i18n="duelHintDefault">You have 3 challenges this case. If calls differ and someone challenges, the correct call earns 1 duel badge.</p>
               <div class="duel-choice">
-                <label><input type="checkbox" id="duel-toggle" name="duel" value="challenge" /><span>下战书</span></label>
+                <label><input type="checkbox" id="duel-toggle" name="duel" value="challenge" /><span data-i18n="challenge">Challenge</span></label>
               </div>
             </fieldset>
-            <button id="lock-decision" class="lock-button" type="submit">锁定判断并交给下一位</button>
+            <button id="lock-decision" class="lock-button" type="submit" data-i18n="lockDecision">Seal and hand off</button>
           </form>
         </div>
       </div>
@@ -205,30 +223,34 @@
 
     <section id="settlement-screen" class="settlement-screen hidden" aria-live="polite">
       <div class="settlement-shell">
-        <p class="section-label">案件结算</p>
+        <p class="section-label" data-i18n="settlementLabel">Settlement</p>
         <div class="settlement-headline">
-          <h2 id="settlement-title">隐藏走势已揭示</h2>
-          <span id="actual-outcome" class="outcome-badge">上涨</span>
+          <h2 id="settlement-title">Hidden path revealed</h2>
+          <span id="actual-outcome" class="outcome-badge">Up</span>
         </div>
         <div class="settlement-grid">
-          <div class="reveal-chart-wrap"><canvas id="reveal-chart" width="700" height="260" aria-label="揭示后续走势的价格图"></canvas></div>
+          <div class="reveal-chart-wrap"><canvas id="reveal-chart" width="700" height="260" data-i18n-aria="revealChartAria" aria-label="Revealed price path"></canvas></div>
           <div id="settlement-comparison" class="settlement-comparison"></div>
         </div>
-        <div class="explanation"><span>案情说明</span><p id="settlement-explanation"></p></div>
-        <button id="next-round" class="primary-action" type="button">进入下一回合</button>
+        <div class="explanation"><span data-i18n="caseNote">Case note</span><p id="settlement-explanation"></p></div>
+        <button id="next-round" class="primary-action" type="button" data-i18n="nextRound">Next round</button>
       </div>
     </section>
 
     <section id="final-screen" class="final-screen hidden" aria-live="polite">
       <div class="final-shell">
-        <p class="section-label">案件结案</p>
-        <h2 id="winner-title">侦探 A 获胜</h2>
-        <p id="winner-copy">账户表现、猜中次数和正面交锋都更胜一筹。</p>
+        <p class="section-label" data-i18n="finalLabel">Case closed</p>
+        <h2 id="winner-title">Detective A wins</h2>
+        <p id="winner-copy">Stronger on account return, forecast hits, and duel badges.</p>
         <div id="final-scoreboard" class="final-scoreboard"></div>
-        <div class="final-actions"><button id="restart-game" class="primary-action" type="button">再玩同一案件</button><button id="return-lobby" class="secondary-action" type="button">返回案件选择</button></div>
+        <div class="final-actions">
+          <button id="restart-game" class="primary-action" type="button" data-i18n="replayCase">Replay this case</button>
+          <button id="return-lobby" class="secondary-action" type="button" data-i18n="returnLobby">Back to case select</button>
+        </div>
       </div>
     </section>
 
-    <script src="./app.js"></script>
+    <script src="./market_data.js?v=ohlc1"></script>
+    <script src="./app.js?v=ohlc1"></script>
   </body>
 </html>

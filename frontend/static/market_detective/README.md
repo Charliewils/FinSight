@@ -1,8 +1,8 @@
-# 行情侦探社
+# Market Detective Society / 行情侦探社
 
-双人 PVP 的 A 股读图游戏。首版使用内置、手工编排的固定样本，不依赖股票行情 API，也不包含真实交易。
+Two-player A-share style chart-reading duel. It ships with offline Q1 2024 historical OHLCV samples for four A-share case stocks; it has no live market API and no real trading.
 
-本目录由 FinSight 后端静态托管，正常请走统一启动流程（见仓库根 `README.md`）。
+UI defaults to **English**, with an **EN / 中文** toggle (persisted in this browser). Hosted by the FinSight backend; use the root `README.md` start flow.
 
 ## 启动
 
@@ -32,6 +32,6 @@ python3 -m http.server 8765
 4. 只有案件目标股票参与上涨、下跌或震荡的猜测。封存时可随时回到行情板，未提交的选择会暂存。每人有 3 次下战书，双方猜得不同时，发起交锋会让猜对的人获得 1 枚交锋章。
 5. 下战书本身不直接加分，它负责开启交锋。交锋章才会计入最终的交锋分，最多 6 枚换 10 分。最终成绩由账户表现 65%、猜中次数 25% 与交锋 10% 构成。本机战绩榜只保存在当前浏览器。
 
-买入数量由玩家输入，必须不少于 100 股且为 100 股的整数倍。首版为了保持规则清晰，卖出也按 100 股整数倍执行，并按当期价格结算。样本价格、价格轨迹和背景事件均为玩法演示而手工编排，不能视为真实历史行情或投资依据。
+买入数量由玩家输入，必须不少于 100 股且为 100 股的整数倍。首版为了保持规则清晰，卖出也按 100 股整数倍执行，并按当期价格结算。内置的四只股票价格图使用 2024 年一季度的前复权日线 OHLCV 样本，并按回合从真实历史窗口中揭示后续三日；数据已离线打包，前端不会请求实时行情。剧情线索与解释为玩法演示而手工编排，不能视为真实历史事件、投资建议或交易依据。
 
 设计说明见同目录 `market_detective_pvp_game_design.md`。
