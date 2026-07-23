@@ -96,9 +96,19 @@ def render():
         show_plotly(fig)
 
     section_title(tr("候选列表", "Candidate List"), f"TOP {len(view)}")
-    view[labels["pred_return_5d"]] = view[labels["pred_return_5d"]].map(lambda x: f"{x:.2%}")
-    view[labels["rank_pct"]] = view[labels["rank_pct"]].map(lambda x: f"{x:.1%}")
-    view[labels["confidence"]] = view[labels["confidence"]].map(lambda x: f"{x:.0%}")
+    st.caption(tr(
+        "「预测5日收益」由排名分位线性映射到约 ±3%，不是模型直接回归出的绝对收益；"
+        "α 分数才是 LightGBM 原始输出。树模型常把特征相近的股票打到同一叶子，"
+        "因此 Top 区可能出现相同 α 分数（并列）。",
+        "\"Predicted 5D Return\" is a linear mapping of the rank percentile to roughly "
+        "±3%, not a direct regression output; the Alpha Score is LightGBM's raw output. "
+        "Tree models often assign similar-feature stocks to the same leaf, so top-ranked "
+        "stocks may share identical Alpha Scores (ties).",
+    ))
+    view[labels["alpha_score"]] = view[labels["alpha_score"]].map(lambda x: f"{float(x):.6f}")
+    view[labels["pred_return_5d"]] = view[labels["pred_return_5d"]].map(lambda x: f"{float(x):.2%}")
+    view[labels["rank_pct"]] = view[labels["rank_pct"]].map(lambda x: f"{float(x):.2%}")
+    view[labels["confidence"]] = view[labels["confidence"]].map(lambda x: f"{float(x):.0%}")
     st.dataframe(view, hide_index=True, use_container_width=True)
 
     section_title(tr("特征贡献解释", "Feature Attribution"), "FEATURE ATTRIBUTION")

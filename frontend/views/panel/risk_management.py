@@ -143,6 +143,26 @@ def _risk_score(report: dict) -> int:
     return int(round(score))
 
 
+def _render_data_quality_warning(report: dict):
+    """数据源可信度不是全局一刀切：逐持仓标出模拟数据，避免个别标的
+    降级为 synthetic 时被整份报告的高真实数据占比掩盖。"""
+    dq = report.get("data_quality")
+    if not dq:
+        return
+    by_holding = dq.get("by_holding", {})
+    fake_codes = [c for c, s in by_holding.items() if s not in ("tushare", "akshare")]
+    if not fake_codes:
+        return
+    names = {h["ts_code"]: h["name"] for h in report["holdings"]}
+    label = "、".join(f"{names.get(c, c)}（{c}）" for c in fake_codes)
+    alert_row(
+        f"以下持仓当前使用<strong>模拟行情数据</strong>（非 tushare/akshare 真实数据）："
+        f"{label}。这些标的相关的 VaR、因子暴露、Shapley 归因、压力测试数字仅供参考，"
+        f"不代表真实市场风险。可运行 <code>scripts/panel/check_data_sources.py</code> 排查数据源。",
+        level="danger",
+    )
+
+
 def _render_alerts(report: dict):
     section_title(tr("风险告警", "Risk Alerts"), "RULE ENGINE")
     alerts = report["alerts"]
@@ -166,16 +186,23 @@ def _render_account(report: dict):
     section_title(tr("账户概览", "Account overview"), tr("你输入的持仓", "YOUR HOLDINGS"))
     metric_grid([
         {"label": tr("账户总资产", "Total account value"), "value": f"¥{acc['nav']:,.0f}",
-         "delta": tr("股票 + 现金", "Stocks + cash"), "icon": "wallet", "tone": "signal"},
+         "delta": tr("股票 + 现金", "Stocks + cash"), "icon": "wallet", "tone": "signal",
+         "help": tr("NAV = 股票市值 + 现金，是账户当前总价值。",
+                    "NAV = equity value + cash, the account's current total value.")},
         {"label": tr("股票仓位", "Equity exposure"), "value": f"{exposure:.1%}",
          "delta": tr(f"市值 ¥{acc['stock_value']:,.0f}", f"Value ¥{acc['stock_value']:,.0f}"),
-         "icon": "bar-chart-2"},
+         "icon": "bar-chart-2",
+         "help": tr("所有持仓按最新价计算的市值合计，下方风险指标都基于这部分计算。",
+                    "Total market value of all holdings at the latest price; the risk metrics below are based on this.")},
         {"label": tr("现金缓冲", "Cash buffer"), "value": f"¥{acc['cash']:,.0f}",
-         "delta": tr("已纳入风险计算", "Included in risk calculations"), "icon": "briefcase"},
+         "delta": tr("已纳入风险计算", "Included in risk calculations"), "icon": "briefcase",
+         "help": tr("未买入股票的现金部分，不参与风险计算（现金没有市场涨跌风险）。",
+                    "The cash not invested in stocks; excluded from risk calculations since cash has no market risk.")},
         {"label": tr("浮动盈亏", "Unrealized P&L"), "value": f"{pnl:+,.0f}",
          "delta": tr("元，尚未卖出", "CNY, not realized"), "icon": "trending-up",
          "tone": "bid" if pnl >= 0 else "ask",
-         "delta_tone": "up" if pnl >= 0 else "down"},
+         "delta_tone": "up" if pnl >= 0 else "down",
+         "help": "还没卖出、按当前价折算的账面盈亏，等于「现价 - 成本价」乘以股数的合计。"},
     ])
 
 
@@ -578,6 +605,14 @@ def _render_simple_report(report: dict):
 
 def _render_var_table(report: dict):
     vc = report["var_cvar"]
+    alert_row(
+        "<strong>人话翻译</strong>：VaR 是「正常情况下最多可能亏多少」，"
+        "CVaR 是「万一真出事，平均会亏多少」——CVaR 数字总是比 VaR 更大（更悲观）。"
+        "下表的参数法/历史模拟法/蒙特卡洛法是三种不同的统计估算方式，"
+        "结果越接近说明估算越稳健；三者用的是同一段历史数据，"
+        "真正检验「估得准不准」要看上面 Risk Snapshot 里的「VaR 回测」卡片。",
+        level="info",
+    )
     method_names = {
         "parametric": tr("参数法（正态）", "Parametric (Normal)"),
         "historical": tr("历史模拟法", "Historical Simulation"),
@@ -599,6 +634,30 @@ def _render_var_table(report: dict):
         "比例均占账户总资产。主要结论在等权历史法与近期加权历史法中取更保守值：既反映近期变化，也避免忽略长样本的尾部损失。",
         "All percentages use total account value. The primary conclusion takes the more conservative of equal-weighted and recency-weighted historical estimates, reflecting recent changes without ignoring long-sample tail losses.",
     ))
+    _render_uncertainty(report)
+
+
+def _render_uncertainty(report: dict):
+    """VaR 是点估计，样本量有限必然带来抽样误差；协方差矩阵条件数反映
+    估计的稳定性。把这些不确定性摊开展示，而不是只给一个看似精确的数字。"""
+    u = report.get("uncertainty")
+    if not u:
+        return
+    with st.expander("方法学与估计不确定性", expanded=False):
+        ci95, ci99 = u["var95_hist_ci"], u["var99_hist_ci"]
+        st.markdown(
+            f"- **95% 历史法 VaR 的抽样不确定性**（bootstrap 90% 区间）："
+            f"`{ci95['low']:.2%} ~ {ci95['high']:.2%}`\n"
+            f"- **99% 历史法 VaR 的抽样不确定性**：`{ci99['low']:.2%} ~ {ci99['high']:.2%}`\n"
+            f"- 协方差矩阵条件数：`{u['cov_condition_number']:.1f}`"
+            f"（经验上 >100 视为病态，估计误差会被放大，建议改用 Ledoit-Wolf 收缩）\n"
+            f"- 有效样本：`{u['n_obs']}` 个观测 / `{u['n_assets']}` 只标的"
+            f"（约 `{u['obs_per_asset']:.0f}` 倍资产数；经验法则建议 ≥ 20~30 倍以保证协方差矩阵稳定）"
+        )
+        st.caption(
+            "区间越宽 / 条件数越大 / 观测倍数越低，说明当前历史窗口下 VaR 估计的"
+            "抽样噪声越大，数字本身应作为区间而非精确值看待。"
+        )
 
 
 def _style_fig(fig, **layout_kw):
@@ -630,6 +689,11 @@ def _render_curves(report: dict):
         _style_fig(fig, title=tr("历史上距离前期高点有多远", "Historical decline from prior peaks"),
                    height=340, yaxis_tickformat=".1%")
         show_plotly(fig)
+    st.caption(
+        "⚠️ 口径说明：以上净值/回撤为「假设当前持仓权重在历史区间内保持不变」"
+        "的历史模拟回放，用于评估当前组合的历史风险特征，"
+        "**并非账户真实历史净值**（不反映实际加减仓、买卖时点与已实现盈亏）。"
+    )
 
 
 def _render_exposures(report: dict):
@@ -775,6 +839,79 @@ def _render_investor_stress(report: dict):
     ))
 
 
+def _backtest_pass_summary(report: dict) -> tuple[str, bool | None]:
+    """给 Risk Snapshot 用的一句话摘要：95% VaR 回测是否通过。"""
+    bt = report.get("backtest") or {}
+    if bt.get("insufficient_data"):
+        return "样本不足", None
+    bc = bt.get("by_confidence", {}).get("95")
+    if not bc:
+        return "样本不足", None
+    passed = bc["kupiec"]["pass"]
+    return ("通过" if passed else "未通过"), passed
+
+
+def _render_backtest(report: dict):
+    section_title("VaR 回测", "KUPIEC POF TEST · 样本外滚动检验")
+    bt = report.get("backtest")
+    if not bt or bt.get("insufficient_data"):
+        empty_state(
+            "历史数据不足，无法回测",
+            "滚动回测需要至少 310 个交易日的样本外观测，通常因组合含新上市标的、"
+            "个股历史交集过短所致。",
+            icon="circle-alert",
+        )
+        return
+
+    alert_row(
+        "<strong>人话翻译</strong>：把这项检验通俗理解成——过去这么多个交易日里，"
+        "模型说「最多亏这么多」的天数上限，和账户实际超出这个上限的天数，对不对得上。"
+        "对得上（p-value > 0.05）就是「历史上说得准」，对不上就说明这个 VaR 模型"
+        "可能低估或高估了真实风险。",
+        level="info",
+    )
+    st.caption(
+        f"方法：将当前持仓权重回放到尽量长的历史区间，每个时点仅用其之前 "
+        f"{bt['window']} 个交易日数据估计历史法 VaR（不使用未来信息），"
+        "检验该时点实际收益是否击穿 VaR；再用 Kupiec 覆盖率检验判断违约率是否落在"
+        "统计上可接受的区间内（p-value > 0.05 视为模型校准良好）。"
+        "口径同样假设权重历史不变，用于检验 VaR 模型本身是否可信，而非账户真实历史表现。"
+    )
+
+    for key, label in (("95", "95% VaR"), ("99", "99% VaR")):
+        bc = bt["by_confidence"].get(key)
+        if not bc:
+            continue
+        kp = bc["kupiec"]
+        passed = kp.get("pass")
+        metric_grid([
+            {"label": f"{label} 样本外观测数", "value": f"{bc['n_obs']:,}", "icon": "activity",
+             "help": "用于检验的历史交易日数量（不含用来估计 VaR 的窗口期），越多结果越可靠。"},
+            {"label": "实际违约次数", "value": f"{bc['n_violations']}",
+             "delta": f"预期约 {bc['expected_violations']:.1f} 次", "icon": "shield-alert",
+             "help": "历史上账户实际亏损超过「当天 VaR 预测上限」的天数。"},
+            {"label": "实际违约率", "value": f"{bc['violation_rate']:.2%}",
+             "delta": f"名义水平 {bc['expected_rate']:.0%}", "icon": "line-chart",
+             "help": "实际违约次数 ÷ 观测天数，理论上应接近右边的名义水平"
+                     "（如 95% VaR 对应 5%）。"},
+            {"label": "Kupiec p-value", "value": f"{kp['p_value']:.3f}",
+             "delta": "> 0.05 视为通过", "icon": "circle-check" if passed else "circle-alert",
+             "tone": "bid" if passed else "ask",
+             "help": "统计检验得出的可信度分数：大于 0.05 说明「实际违约率」和「理论预期」"
+                     "没有显著差异，模型历史上校准良好；小于 0.05 则说明可能失准。"},
+        ], columns=4)
+        alert_row(
+            f"<strong>{label} 回测{'通过' if passed else '未通过'}</strong>："
+            f"LR 统计量 {kp['lr_stat']:.2f}，p-value {kp['p_value']:.3f}"
+            + ("，实际违约率与名义水平无显著差异，VaR 模型历史校准良好。" if passed
+               else "，实际违约率显著偏离名义水平，VaR 可能低估/高估了真实风险，"
+                    "建议复核协方差估计方法或收益分布假设（如改用厚尾分布/EWMA）。"),
+            level="ok" if passed else "danger",
+        )
+        if bc.get("recent_violation_dates"):
+            st.caption(f"最近违约日期：{'、'.join(bc['recent_violation_dates'])}")
+
+
 def _render_stress(report: dict):
     df = pd.DataFrame(report["stress_tests"])
     show = pd.DataFrame({
@@ -802,6 +939,9 @@ def _render_stress(report: dict):
     ))
 
 
+_SOURCE_BADGE = {"tushare": "✅ tushare", "akshare": "✅ akshare"}
+
+
 def _render_holdings(report: dict):
     df = pd.DataFrame(report["holdings"])
     show = pd.DataFrame({
@@ -817,8 +957,16 @@ def _render_holdings(report: dict):
         tr("浮盈比例", "Unrealized P&L %"): df["unrealized_pnl_pct"].map(lambda x: f"{x:+.2%}"),
         tr("风险贡献", "Risk Contribution"): df["shapley_vol"].map(lambda x: f"{x:.2%}"),
         tr("风险占比", "Risk Share"): df["shapley_share"].map(lambda x: f"{x:.1%}"),
+        tr("数据源", "Data Source"): df.get("data_source", pd.Series(["tushare"] * len(df))).map(
+            lambda s: _SOURCE_BADGE.get(s, tr("❌ 模拟数据", "❌ Simulated"))),
     })
     st.dataframe(show, hide_index=True, use_container_width=True)
+    st.caption(
+        "「风险贡献/风险占比」= 这只股票对账户整体波动率的贡献大小与占比"
+        "（贡献之和等于账户总波动率，权重高不代表风险占比一定高，还要看波动和相关性）；"
+        "「数据源」标出这只股票的行情是否为 tushare/akshare 真实数据，"
+        "❌ 模拟数据的标的相关风险数字仅供参考。"
+    )
 
 
 def _render_history():
@@ -916,9 +1064,13 @@ def render(role: str | None = None):
     source_label = source_labels.get(
         report["data_source"], tr("模拟数据（真实数据源均不可用）",
                                   "Simulated data (live sources unavailable)"))
+    real_weight = report.get("data_quality", {}).get("real_data_weight", 1.0)
     ticker_bar([
         (tr("数据截止", "AS OF"), report["as_of"]),
         (tr("行情", "SOURCE"), source_label),
+        (tr("真实数据占比", "REAL DATA"), f"{real_weight:.0%}"),
+        (tr("观测窗口", "OBS"), f"{report['n_obs']}d"),
+        (tr("协方差方法", "COV"), _cov_label(report["cov_method"])),
     ])
     if report["data_source"] == "synthetic":
         alert_row(tr(
@@ -926,6 +1078,7 @@ def render(role: str | None = None):
             "<strong>Simulated market data is in use.</strong> The figures below demonstrate the feature only and should not guide real investment decisions. Configure Tushare or available AkShare data for a real assessment.",
         ), level="warn")
 
+    _render_data_quality_warning(report)
     _render_diagnosis(report)
     _render_summary(report)
     _render_simple_report(report)
@@ -945,6 +1098,7 @@ def render(role: str | None = None):
         with detail_tabs[1]:
             _render_curves(report)
             _render_investor_stress(report)
+            _render_backtest(report)
         with detail_tabs[2]:
             _render_exposures(report)
             _render_shapley(report)

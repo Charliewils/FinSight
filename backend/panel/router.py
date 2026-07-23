@@ -115,10 +115,12 @@ def market_overview():
 
 
 @router.get("/alpha/daily_picks")
-def daily_picks(top_k: int = 20, model_id: str | None = None):
-    from backend.panel.predict.service import predict_latest
+def daily_picks(top_k: int = 20, model_id: str | None = None,
+                force_refresh: bool = False):
+    from backend.panel.predict.service import get_daily_picks
     try:
-        return predict_latest(model_id=model_id, top_k=top_k)
+        return get_daily_picks(model_id=model_id, top_k=top_k,
+                               force_refresh=force_refresh)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc))
     except Exception as exc:

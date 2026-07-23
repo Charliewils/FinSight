@@ -38,3 +38,9 @@ def estimate_cov(returns: pd.DataFrame, method: str = "ledoit_wolf") -> pd.DataF
     if method not in ESTIMATORS:
         raise ValueError(f"未知协方差估计方法: {method}")
     return ESTIMATORS[method](returns)
+
+
+def condition_number(cov: pd.DataFrame) -> float:
+    """协方差矩阵条件数（最大/最小特征值比）。数值越大，矩阵越接近病态，
+    权重/因子分解等下游计算对估计误差越敏感，是协方差估计可信度的诊断指标。"""
+    return float(np.linalg.cond(cov.values))

@@ -82,6 +82,27 @@ def var_cvar_monte_carlo(returns: pd.DataFrame, weights: np.ndarray,
     return max(-q, 0.0), max(float(cvar), 0.0)
 
 
+def var_historical_bootstrap_ci(port_rets: pd.Series, confidence: float,
+                                n_boot: int = 2000, seed: int = 42) -> tuple[float, float]:
+    """历史法 VaR 的自助法（bootstrap）抽样不确定性区间。
+
+    对组合历史收益做有放回重抽样 n_boot 次，每次重算历史 VaR，
+    取抽样分布的 5%~95% 分位作为置信区间，反映样本量有限带来的估计误差。
+    区间越宽，说明当前历史窗口对该 VaR 的估计越不稳定。
+    """
+    rng = np.random.default_rng(seed)
+    vals = port_rets.values
+    n = len(vals)
+    if n < 30:
+        return 0.0, 0.0
+    q = 1 - confidence
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_q = np.quantile(vals[idx], q, axis=1)
+    boot_var = -boot_q
+    lo, hi = np.percentile(boot_var, [5, 95])
+    return max(float(lo), 0.0), max(float(hi), 0.0)
+
+
 def compute_var_cvar_all(returns: pd.DataFrame, weights: np.ndarray,
                          cov: pd.DataFrame,
                          confidences: tuple[float, ...] = (0.95, 0.99)) -> dict:
