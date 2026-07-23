@@ -11,7 +11,7 @@ from frontend.ui.icons import lucide
 
 _MODULE_LABELS = {
     "panel": ("投研面板", "Research Panel"),
-    "game": ("模拟人生", "Life Simulator"),
+    "game": ("行情侦探社", "Market Detective"),
     "advisor": ("财务顾问", "Financial Advisor"),
 }
 

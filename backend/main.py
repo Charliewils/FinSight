@@ -7,6 +7,7 @@ from logging.handlers import TimedRotatingFileHandler
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from backend import db
 from backend.advisor.router import router as advisor_router
@@ -15,6 +16,8 @@ from backend.game.router import router as game_router
 from backend.panel.risk.report import build_risk_report
 from backend.panel.router import router as panel_router
 from backend.panel.predict.jobs import daily_alpha_job
+
+_DETECTIVE_STATIC = PROJECT_ROOT / "frontend" / "static" / "market_detective"
 
 
 def _setup_logging() -> None:
@@ -62,3 +65,10 @@ app = FastAPI(title="FinSight API", version="0.3.0", lifespan=lifespan)
 app.include_router(panel_router)
 app.include_router(game_router)
 app.include_router(advisor_router)
+
+if _DETECTIVE_STATIC.is_dir():
+    app.mount(
+        "/static/market_detective",
+        StaticFiles(directory=str(_DETECTIVE_STATIC), html=True),
+        name="market_detective",
+    )
