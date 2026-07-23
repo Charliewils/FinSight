@@ -1,0 +1,4 @@
+# 当前项目 Windows + NVIDIA 环境使用的 MASTER-Lite 依赖。
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128

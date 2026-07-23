@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import pandas as pd
 
 from backend.config import PREDICT_START_DATE, UNIVERSE_DIR
+from backend.panel.config import PANEL_STOCK_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +108,8 @@ def fetch_stock_ohlcv(ts_code: str, start: str = PREDICT_START_DATE,
         except Exception as exc:
             last_err = exc
             logger.warning("拉取 %s 第 %d 次失败: %s", ts_code, attempt, last_err)
-            time.sleep(1.2 * attempt)
+            if attempt < retries:
+                time.sleep(1.2 * attempt)
             df = None
     if df is None or df.empty:
         if last_err:
@@ -126,12 +129,12 @@ def fetch_stock_ohlcv(ts_code: str, start: str = PREDICT_START_DATE,
     return df.sort_values("date").reset_index(drop=True)
 
 
-def download_universe(max_stocks: int | None = None, sleep_s: float = 0.35,
+def download_universe(max_stocks: int = PANEL_STOCK_LIMIT, sleep_s: float = 0.35,
                       start: str = PREDICT_START_DATE) -> dict:
     """断点续传下载成分股 OHLCV。返回统计信息。"""
     cons = load_constituents()
-    if max_stocks:
-        cons = cons.head(max_stocks)
+    stock_limit = min(max_stocks, PANEL_STOCK_LIMIT)
+    cons = cons.head(stock_limit)
     ok = skip = fail = 0
     for i, row in cons.iterrows():
         code = row["ts_code"]
@@ -151,6 +154,75 @@ def download_universe(max_stocks: int | None = None, sleep_s: float = 0.35,
     return {"total": len(cons), "downloaded": ok, "skipped": skip, "failed": fail}
 
 
+def refresh_cached_universe(
+    codes: list[str] | None = None,
+    overlap_days: int = 120,
+    max_workers: int = 4,
+) -> dict:
+    """增量更新已有股票的最近日线；失败时保留原缓存供预测降级使用。"""
+    import datetime as dt
+
+    selected = codes or list_available_codes()
+    selected = selected[:PANEL_STOCK_LIMIT]
+    if not selected:
+        raise FileNotFoundError("没有可更新的本地股票池")
+    start = (dt.date.today() - dt.timedelta(days=overlap_days)).strftime("%Y%m%d")
+    end = dt.date.today().strftime("%Y%m%d")
+    fetched: dict[str, pd.DataFrame | None] = {}
+    with ThreadPoolExecutor(max_workers=max(1, min(max_workers, 8))) as executor:
+        futures = {
+            executor.submit(fetch_stock_ohlcv, code, start, end, 1): code
+            for code in selected
+        }
+        for future in as_completed(futures):
+            code = futures[future]
+            try:
+                fetched[code] = future.result()
+            except Exception as exc:  # pragma: no cover - 网络库的非标准异常
+                logger.warning("更新 %s 失败: %s", code, exc)
+                fetched[code] = None
+
+    updated = failed = 0
+    latest_dates: list[pd.Timestamp] = []
+    failed_codes: list[str] = []
+    for code in selected:
+        path = _ohlcv_path(code)
+        incoming = fetched.get(code)
+        if incoming is None or incoming.empty:
+            failed += 1
+            failed_codes.append(code)
+            if path.exists():
+                cached = pd.read_parquet(path, columns=["date"])
+                if not cached.empty:
+                    latest_dates.append(pd.to_datetime(cached["date"]).max())
+            continue
+        if path.exists():
+            cached = pd.read_parquet(path)
+            cached["date"] = pd.to_datetime(cached["date"])
+            combined = pd.concat([cached, incoming], ignore_index=True)
+        else:
+            combined = incoming.copy()
+        combined["date"] = pd.to_datetime(combined["date"])
+        combined = (
+            combined.sort_values("date")
+            .drop_duplicates("date", keep="last")
+            .reset_index(drop=True)
+        )
+        combined.to_parquet(path, index=False)
+        latest_dates.append(combined["date"].max())
+        updated += 1
+    latest = max(latest_dates).strftime("%Y-%m-%d") if latest_dates else None
+    return {
+        "requested": len(selected),
+        "updated": updated,
+        "failed": failed,
+        "failed_codes": failed_codes,
+        "latest_market_date": latest,
+        "source": "akshare",
+        "fallback_to_cache": failed > 0,
+    }
+
+
 def _path_to_code(p: Path) -> str:
     # 600519_SH.parquet → 600519.SH
     stem = p.stem
@@ -165,12 +237,16 @@ def list_available_codes() -> list[str]:
     return sorted(_path_to_code(p) for p in OHLCV_DIR.glob("*.parquet"))
 
 
-def load_panel(codes: list[str] | None = None) -> pd.DataFrame:
+def load_panel(
+    codes: list[str] | None = None,
+    max_stocks: int = PANEL_STOCK_LIMIT,
+) -> pd.DataFrame:
     """加载本地 OHLCV 长表。"""
-    paths = list(OHLCV_DIR.glob("*.parquet"))
+    paths = sorted(OHLCV_DIR.glob("*.parquet"))
     if codes:
         wanted = {c.replace(".", "_") for c in codes}
         paths = [p for p in paths if p.stem in wanted]
+    paths = paths[:min(max_stocks, PANEL_STOCK_LIMIT)]
     if not paths:
         raise FileNotFoundError(
             f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")

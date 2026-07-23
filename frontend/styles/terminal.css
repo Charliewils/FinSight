@@ -346,10 +346,25 @@ code, pre, .stCode {
   box-shadow: var(--fs-shadow);
 }
 
+[data-testid="stVerticalBlockBorderWrapper"] {
+  background: var(--fs-card);
+  border-color: var(--fs-border) !important;
+  border-radius: var(--fs-radius) !important;
+  box-shadow: var(--fs-shadow);
+}
+
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+  background: var(--fs-card) !important;
+  border-color: var(--fs-border) !important;
+  border-radius: var(--fs-radius-sm) !important;
+}
+
 .stTabs [data-baseweb="tab-list"] {
-  gap: 4px;
+  gap: 8px;
   border-bottom: 1px solid var(--fs-border);
   background: transparent;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .stTabs [data-baseweb="tab"] {
@@ -358,6 +373,9 @@ code, pre, .stCode {
   background: transparent !important;
   border-radius: var(--fs-radius-sm) var(--fs-radius-sm) 0 0 !important;
   font-size: 14px !important;
+  min-height: 42px !important;
+  padding: 0 14px !important;
+  white-space: nowrap !important;
 }
 
 .stTabs [aria-selected="true"] {
