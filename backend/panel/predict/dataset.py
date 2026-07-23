@@ -21,21 +21,44 @@ def cs_zscore(s: pd.Series) -> pd.Series:
     return (s - mu) / sigma
 
 
-def make_labels(panel: pd.DataFrame, horizon: int = PREDICT_HORIZON) -> pd.DataFrame:
-    """前瞻 horizon 日收益，并做逐日横截面 rank 归一化。"""
+def make_labels(panel: pd.DataFrame, horizon: int = PREDICT_HORIZON,
+               industry_map: "pd.Series | dict | None" = None) -> pd.DataFrame:
+    """前瞻 horizon 日收益，并做横截面 rank 归一化。
+
+    Args:
+        industry_map: ts_code → 行业名 的映射。传入时按 (date, industry) 分组做
+            行业内排名（行业中性化标签，去掉行业 beta 对排名的干扰）；
+            不传则保持原行为——全市场按日排名。
+    """
     d = panel.sort_values(["ts_code", "date"]).copy()
     d["fwd_ret"] = d.groupby("ts_code")["close"].transform(
         lambda x: x.shift(-horizon) / x - 1)
-    d["label"] = d.groupby("date")["fwd_ret"].transform(cs_rank_norm)
+    if industry_map is not None:
+        d["_industry"] = d["ts_code"].map(industry_map).fillna("未分类")
+        d["label"] = d.groupby(["date", "_industry"])["fwd_ret"].transform(cs_rank_norm)
+        d = d.drop(columns="_industry")
+    else:
+        d["label"] = d.groupby("date")["fwd_ret"].transform(cs_rank_norm)
     return d[["date", "ts_code", "fwd_ret", "label"]]
 
 
 def build_train_frame(panel: pd.DataFrame,
-                      horizon: int = PREDICT_HORIZON) -> pd.DataFrame:
-    """特征 + 标签合并，特征做横截面 z-score，丢掉预热与标签缺失行。"""
+                      horizon: int = PREDICT_HORIZON,
+                      industry_map: "pd.Series | dict | None" = None,
+                      extra_features: pd.DataFrame | None = None) -> pd.DataFrame:
+    """特征 + 标签合并，特征做横截面 z-score，丢掉预热与标签缺失行。
+
+    Args:
+        industry_map: 见 make_labels，传入则做行业中性化标签。
+        extra_features: 额外特征表（如基本面因子），需含 date/ts_code + 特征列，
+            按 (date, ts_code) 左连接合并，同样做横截面 z-score 后计入 feature_cols。
+    """
     feats = build_feature_panel(panel)
-    labels = make_labels(panel, horizon=horizon)
+    labels = make_labels(panel, horizon=horizon, industry_map=industry_map)
     df = feats.merge(labels, on=["date", "ts_code"], how="inner")
+
+    if extra_features is not None:
+        df = df.merge(extra_features, on=["date", "ts_code"], how="left")
 
     feature_cols = [c for c in df.columns
                     if c not in ("date", "ts_code", "fwd_ret", "label")]

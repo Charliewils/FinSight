@@ -15,11 +15,16 @@ import pandas as pd
 from backend import data_service, db
 from backend.panel.portfolio import compute_account_state, load_account
 from backend.panel.risk import alerts as alerts_mod
+from backend.panel.risk import backtest as backtest_mod
 from backend.panel.risk import shapley, stress
-from backend.panel.risk.covariance import estimate_cov
+from backend.panel.risk.covariance import condition_number, estimate_cov
 from backend.panel.risk.factor_model import factor_risk_decomposition
 from backend.panel.risk.market import align_market
-from backend.panel.risk.metrics import compute_var_cvar_all, summary_metrics
+from backend.panel.risk.metrics import (
+    compute_var_cvar_all,
+    summary_metrics,
+    var_historical_bootstrap_ci,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +83,39 @@ def build_risk_report(account: dict | None = None, cov_method: str = "ledoit_wol
     drawdown: pd.Series = summary["drawdown_series"]
     nav_series = (1 + port_rets).cumprod()
 
+    # ------------------------------------------------------------------
+    # 数据质量：逐持仓行情数据源，按权重计算真实数据覆盖率
+    # ------------------------------------------------------------------
+    price_sources = data_service.get_price_source_map(returns.columns)
+    real_data_weight = float(sum(
+        weights_s[c] for c in returns.columns if price_sources.get(c) in ("tushare", "akshare")
+    ))
+
+    # ------------------------------------------------------------------
+    # VaR 回测：用长历史做样本外滚动检验（权重固定为当前持仓）
+    # ------------------------------------------------------------------
+    long_returns = stock_prices_full[list(returns.columns)].pct_change().dropna()
+    if len(long_returns) > 0:
+        weights_bt = pos.loc[long_returns.columns, "weight"].values
+        backtest_result = backtest_mod.backtest_var(long_returns, weights_bt)
+    else:
+        backtest_result = {"window": None, "n_total_obs": 0, "by_confidence": {},
+                           "insufficient_data": True}
+
+    # ------------------------------------------------------------------
+    # 估计不确定性：历史法 VaR 的 bootstrap 置信区间 + 协方差矩阵诊断
+    # ------------------------------------------------------------------
+    var95_ci = var_historical_bootstrap_ci(port_rets, 0.95)
+    var99_ci = var_historical_bootstrap_ci(port_rets, 0.99)
+    uncertainty = {
+        "var95_hist_ci": {"low": var95_ci[0], "high": var95_ci[1]},
+        "var99_hist_ci": {"low": var99_ci[0], "high": var99_ci[1]},
+        "cov_condition_number": condition_number(cov),
+        "n_obs": len(returns),
+        "n_assets": len(returns.columns),
+        "obs_per_asset": len(returns) / len(returns.columns),
+    }
+
     info_idx = info.set_index("ts_code")
     holdings_detail = []
     for code in returns.columns:
@@ -96,12 +134,18 @@ def build_risk_report(account: dict | None = None, cov_method: str = "ledoit_wol
             "latest_return": float(returns[code].iloc[-1]),
             "shapley_vol": float(shap_df.loc[code, "shapley_vol"]),
             "shapley_share": float(shap_df.loc[code, "share"]),
+            "data_source": price_sources.get(code, "synthetic"),
         })
 
     as_of = str(returns.index[-1].date())
     report = _sanitize({
         "as_of": as_of,
         "data_source": data_service.data_source_status(),
+        "data_quality": {
+            "overall": data_service.data_source_status(),
+            "by_holding": price_sources,
+            "real_data_weight": real_data_weight,
+        },
         "cov_method": cov_method,
         "n_obs": len(returns),
         "account": {
@@ -136,6 +180,8 @@ def build_risk_report(account: dict | None = None, cov_method: str = "ledoit_wol
         "holdings": holdings_detail,
         "stress_tests": stress_df.to_dict(orient="records"),
         "alerts": alert_list,
+        "backtest": backtest_result,
+        "uncertainty": uncertainty,
         "series": {
             "dates": [str(d.date()) for d in port_rets.index],
             "portfolio_returns": [float(x) for x in port_rets],

@@ -82,9 +82,15 @@ def render():
         show_plotly(fig)
 
     section_title("候选列表", f"TOP {len(view)}")
-    view["预测5日收益(映射)"] = view["预测5日收益(映射)"].map(lambda x: f"{x:.2%}")
-    view["排名分位"] = view["排名分位"].map(lambda x: f"{x:.1%}")
-    view["置信度"] = view["置信度"].map(lambda x: f"{x:.0%}")
+    st.caption(
+        "「预测5日收益」由排名分位线性映射到约 ±3%，不是模型直接回归出的绝对收益；"
+        "α 分数才是 LightGBM 原始输出。树模型常把特征相近的股票打到同一叶子，"
+        "因此 Top 区可能出现相同 α 分数（并列）。"
+    )
+    view["α分数"] = view["α分数"].map(lambda x: f"{float(x):.6f}")
+    view["预测5日收益(映射)"] = view["预测5日收益(映射)"].map(lambda x: f"{float(x):.2%}")
+    view["排名分位"] = view["排名分位"].map(lambda x: f"{float(x):.2%}")
+    view["置信度"] = view["置信度"].map(lambda x: f"{float(x):.0%}")
     st.dataframe(view, hide_index=True, use_container_width=True)
 
     section_title("特征贡献解释", "FEATURE ATTRIBUTION")

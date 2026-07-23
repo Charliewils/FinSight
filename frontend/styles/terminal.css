@@ -614,6 +614,9 @@ div[data-testid="stProgressBar"] > div > div {
 }
 
 .fs-metric__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -623,6 +626,25 @@ div[data-testid="stProgressBar"] > div > div {
 
 .fs-metric__icon {
   opacity: 0.65;
+}
+
+.fs-metric__help {
+  display: inline-flex;
+  cursor: help;
+  color: var(--fs-mute);
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.fs-metric__help:hover {
+  opacity: 1;
+  color: var(--fs-primary);
+}
+
+.fs-metric__help svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
 }
 
 .fs-metric__icon svg {
@@ -703,6 +725,7 @@ div[data-testid="stProgressBar"] > div > div {
 .fs-alert--ok { border-left: 3px solid var(--fs-bid); }
 .fs-alert--warn { border-left: 3px solid #f59e0b; }
 .fs-alert--danger { border-left: 3px solid var(--fs-ask); }
+.fs-alert--info { border-left: 3px solid var(--fs-primary); background: rgba(37, 99, 235, 0.04); }
 
 .fs-alert__icon svg {
   width: 16px;
@@ -714,6 +737,7 @@ div[data-testid="stProgressBar"] > div > div {
 .fs-alert--ok .fs-alert__icon svg { stroke: var(--fs-bid); }
 .fs-alert--warn .fs-alert__icon svg { stroke: #f59e0b; }
 .fs-alert--danger .fs-alert__icon svg { stroke: var(--fs-ask); }
+.fs-alert--info .fs-alert__icon svg { stroke: var(--fs-primary); }
 
 .fs-empty {
   border: 1px dashed var(--fs-border);

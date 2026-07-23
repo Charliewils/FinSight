@@ -38,7 +38,6 @@ PANEL_RESEARCHER = {
     "每日 Alpha 推荐": daily_picks.render,
     "模型实验室": model_lab.render,
     "策略模拟器": stubs.simulator,
-    "模型管理/注册": stubs.model_registry,
     "组合风险管理": None,
     "AI 分析师": stubs.ai_analyst,
 }

@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 _pro = None
 _source = "uninitialized"  # "tushare" | "akshare" | "synthetic"
+_code_price_sources: dict[str, str] = {}  # 逐标的行情数据源，供可信度展示用
 
 
 def _mark_source(src: str) -> None:
@@ -29,6 +30,12 @@ def _mark_source(src: str) -> None:
     priority = {"tushare": 0, "akshare": 1, "synthetic": 2, "uninitialized": -1}
     if priority.get(src, 2) > priority.get(_source, -1):
         _source = src
+
+
+def get_price_source_map(ts_codes: Iterable[str]) -> dict[str, str]:
+    """返回逐标的最近一次 get_price_history 实际生效的数据源，
+    未拉取过的标的视为 synthetic（保守判断，避免误报为真实数据）。"""
+    return {c: _code_price_sources.get(c, "synthetic") for c in ts_codes}
 
 
 def _get_pro():
@@ -160,6 +167,7 @@ def get_price_history(ts_codes: Iterable[str], lookback: int = LOOKBACK_DAYS) ->
             df = _synthetic_daily(code, lookback + 30)
             src = "synthetic"
         _mark_source(src)
+        _code_price_sources[code] = src
         series[code] = df["close"]
 
     prices = pd.DataFrame(series).sort_index().ffill().dropna()
