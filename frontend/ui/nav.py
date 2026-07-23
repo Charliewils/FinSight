@@ -5,22 +5,57 @@ from typing import Mapping, Optional, Sequence
 
 import streamlit as st
 
+from frontend.i18n import LANGUAGE_LABELS, tr
 from frontend.ui.icons import lucide
+
+
+_MODULE_LABELS = {
+    "panel": ("投研面板", "Research Panel"),
+    "game": ("行情侦探社", "Market Detective"),
+    "advisor": ("财务顾问", "Financial Advisor"),
+}
+
+_ROLE_LABELS = {
+    "investor": ("投资者", "Investor"),
+    "researcher": ("研究员", "Researcher"),
+}
+
+_PAGE_LABELS = {
+    "market_overview": ("市场概览", "Market Overview"),
+    "daily_alpha": ("每日 Alpha 推荐", "Daily Alpha Picks"),
+    "model_lab": ("模型实验室", "Model Lab"),
+    "model_registry": ("模型管理/注册", "Model Registry"),
+    "risk_management": ("组合风险管理", "Portfolio Risk"),
+}
+
+
+def _label(labels: Mapping[str, tuple[str, str]], value: str) -> str:
+    zh, en = labels.get(value, (value, value))
+    return tr(zh, en)
 
 
 def top_nav(
     *,
     modules: Sequence[str],
     panel_pages_by_role: Mapping[str, Sequence[str]],
-    default_module: str = "投研面板",
-    default_page: str = "组合风险管理",
+    default_module: str = "panel",
+    default_role: str = "investor",
+    default_page: str = "risk_management",
 ) -> tuple[str, Optional[str], Optional[str]]:
     """Render brand + horizontal workspace / role / view controls.
 
     Returns (module_label, role_or_None, page_name_or_None).
     """
+    st.session_state.setdefault("_fs_language", "zh")
     st.session_state.setdefault("_fs_module", default_module)
-    st.session_state.setdefault("_fs_role", "投资者")
+    if st.session_state["_fs_module"] not in modules:
+        st.session_state["_fs_module"] = default_module
+    roles = list(panel_pages_by_role.keys())
+    if default_role not in roles:
+        raise ValueError(f"default_role 必须属于 {roles}")
+    st.session_state.setdefault("_fs_role", default_role)
+    if st.session_state["_fs_role"] not in roles:
+        st.session_state["_fs_role"] = default_role
     st.session_state.setdefault("_fs_page", default_page)
 
     st.markdown(
@@ -38,15 +73,17 @@ def top_nav(
         unsafe_allow_html=True,
     )
 
-    c_label, c_mods, c_live = st.columns([1.1, 6.2, 1.2], vertical_alignment="center")
+    c_label, c_mods, c_live, c_lang = st.columns(
+        [1.1, 5.2, 1.0, 1.4], vertical_alignment="center"
+    )
     with c_label:
         st.markdown(
-            '<div class="fs-topbar__slot-label">Workspace</div>',
+            f'<div class="fs-topbar__slot-label">{tr("工作区", "Workspace")}</div>',
             unsafe_allow_html=True,
         )
     with c_mods:
         module = st.segmented_control(
-            "模块",
+            tr("模块", "Module"),
             options=list(modules),
             default=(
                 st.session_state["_fs_module"]
@@ -54,6 +91,7 @@ def top_nav(
                 else default_module
             ),
             key="fs_module_seg",
+            format_func=lambda value: _label(_MODULE_LABELS, value),
             label_visibility="collapsed",
             width="stretch",
         )
@@ -66,11 +104,20 @@ def top_nav(
             '<span class="fs-status-chip__dot"></span>LIVE</div>',
             unsafe_allow_html=True,
         )
+    with c_lang:
+        st.segmented_control(
+            tr("语言", "Language"),
+            options=list(LANGUAGE_LABELS),
+            key="_fs_language",
+            format_func=lambda value: LANGUAGE_LABELS[value],
+            label_visibility="collapsed",
+            width="stretch",
+        )
 
     role: Optional[str] = None
     page: Optional[str] = None
 
-    if module == "投研面板":
+    if module == "panel":
         st.markdown('<div class="fs-topbar__divider"></div>', unsafe_allow_html=True)
 
         r_label, r_role, r_views = st.columns(
@@ -78,15 +125,16 @@ def top_nav(
         )
         with r_label:
             st.markdown(
-                '<div class="fs-topbar__slot-label">Desk</div>',
+                f'<div class="fs-topbar__slot-label">{tr("角色", "Desk")}</div>',
                 unsafe_allow_html=True,
             )
         with r_role:
             role = st.segmented_control(
-                "角色",
-                options=list(panel_pages_by_role.keys()),
+                tr("角色", "Role"),
+                options=roles,
                 default=st.session_state["_fs_role"],
                 key="fs_role_seg",
+                format_func=lambda value: _label(_ROLE_LABELS, value),
                 label_visibility="collapsed",
                 width="stretch",
             )
@@ -102,10 +150,11 @@ def top_nav(
                 else default_page
             )
             page = st.pills(
-                "功能",
+                tr("功能", "View"),
                 options=pages,
                 default=page_default,
                 key=f"fs_page_pills_{role}",
+                format_func=lambda value: _label(_PAGE_LABELS, value),
                 label_visibility="collapsed",
             )
             if not page:

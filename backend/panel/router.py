@@ -1,15 +1,16 @@
-"""模块一（panel）HTTP 路由：持仓、风险、Alpha、模型、市场概览桩。"""
+"""模块一（panel）HTTP 路由：持仓、风险、Alpha 与模型比较。"""
 from __future__ import annotations
 
 import logging
 import threading
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from backend import data_service, db
 from backend.panel.portfolio import load_account, save_account
 from backend.panel.risk.report import build_risk_report
+from backend.panel.schemas import CompareModelsRequest, LivePredictRequest
 
 logger = logging.getLogger(__name__)
 
@@ -23,12 +24,36 @@ router = APIRouter(tags=["panel"])
 class Holding(BaseModel):
     ts_code: str
     shares: float = Field(gt=0)
-    cost_price: float = Field(gt=0)
+    # 成本价只用于浮动盈亏展示，不参与风险计算；允许普通用户省略。
+    cost_price: float | None = Field(default=None, gt=0)
+
+    @field_validator("ts_code")
+    @classmethod
+    def normalize_ts_code(cls, value: str) -> str:
+        """支持用户直接输入 6 位 A 股代码，也兼容标准 Tushare 代码。"""
+        code = value.strip().upper()
+        if code.isdigit() and len(code) == 6:
+            suffix = "SH" if code.startswith(("5", "6", "9")) else "SZ"
+            code = f"{code}.{suffix}"
+        parts = code.split(".")
+        if len(parts) != 2 or len(parts[0]) != 6 or not parts[0].isdigit() \
+                or parts[1] not in {"SH", "SZ"}:
+            raise ValueError("请输入 6 位 A 股代码，例如 600519 或 600519.SH")
+        return code
 
 
 class AccountBody(BaseModel):
     cash: float = Field(ge=0, default=0.0)
     holdings: list[Holding]
+
+    @model_validator(mode="after")
+    def validate_holdings(self):
+        if not self.holdings:
+            raise ValueError("请至少输入一只持仓")
+        codes = [holding.ts_code for holding in self.holdings]
+        if len(codes) != len(set(codes)):
+            raise ValueError("存在重复股票代码，请合并股数后再分析")
+        return self
 
 
 @router.get("/portfolio")
@@ -45,8 +70,6 @@ def get_portfolio():
 
 @router.put("/portfolio")
 def update_portfolio(body: AccountBody):
-    if not body.holdings:
-        raise HTTPException(400, "持仓不能为空")
     save_account({"cash": body.cash,
                   "holdings": [h.model_dump() for h in body.holdings]})
     return {"ok": True, "n_holdings": len(body.holdings)}
@@ -81,34 +104,23 @@ def alert_history(limit: int = 100):
 
 
 # ---------------------------------------------------------------------------
-# 市场概览 / 策略模拟桩（仍属 panel 前端入口）
+# 市场概览 / 策略模拟
 # ---------------------------------------------------------------------------
 
 @router.get("/market/overview")
-def market_overview_stub():
-    return {
-        "stub": True,
-        "indices": [
-            {"name": "上证指数", "value": 3245.6, "change_pct": 0.42},
-            {"name": "沪深300", "value": 3890.1, "change_pct": -0.15},
-            {"name": "创业板指", "value": 2101.8, "change_pct": 1.03},
-        ],
-        "sector_rotation": [
-            {"sector": "电子", "change_pct": 2.1},
-            {"sector": "白酒", "change_pct": -0.8},
-            {"sector": "银行", "change_pct": 0.3},
-            {"sector": "新能源", "change_pct": 1.5},
-            {"sector": "医药", "change_pct": -1.2},
-        ],
-        "sentiment_index": 62,
-    }
+def market_overview():
+    from backend.panel.market_overview import get_market_overview
+
+    return get_market_overview()
 
 
 @router.get("/alpha/daily_picks")
-def daily_picks(top_k: int = 20, model_id: str | None = None):
-    from backend.panel.predict.service import predict_latest
+def daily_picks(top_k: int = 20, model_id: str | None = None,
+                force_refresh: bool = False):
+    from backend.panel.predict.service import get_daily_picks
     try:
-        return predict_latest(model_id=model_id, top_k=top_k)
+        return get_daily_picks(model_id=model_id, top_k=top_k,
+                               force_refresh=force_refresh)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc))
     except Exception as exc:
@@ -129,6 +141,14 @@ def alpha_explain(ts_code: str, model_id: str | None = None):
 def model_registry():
     from backend.panel.predict.service import models_for_api
     return models_for_api()
+
+
+@router.get("/models/candidates")
+def model_candidates():
+    """返回当前五个可运行模型和预留的通用自研模型。"""
+    from backend.panel.models.registry import list_candidate_models
+
+    return {"models": list_candidate_models(), "ensemble": False}
 
 
 class TrainRequest(BaseModel):
@@ -163,31 +183,73 @@ def train_status():
     return get_train_status()
 
 
-class SimulateRequest(BaseModel):
-    model_id: str = "lgbm_v1"
-    top_k: int = 10
-    hold_days: int = 5
-    rebalance: str = "weekly"
+@router.post("/models/compare")
+def start_model_comparison(req: CompareModelsRequest):
+    """后台启动公平模型比较；任务不包含回测或模型融合。"""
+    from backend.panel.training.service import comparison_status, run_comparison_job
+
+    state = comparison_status()
+    if state.get("status") == "running":
+        raise HTTPException(409, "已有模型比较任务在进行中")
+
+    def _job():
+        try:
+            run_comparison_job(**req.model_dump())
+        except Exception:
+            pass
+
+    threading.Thread(target=_job, daemon=True).start()
+    return {"ok": True, "message": "模型比较已启动"}
 
 
-@router.post("/simulator/backtest")
-def simulator_stub(req: SimulateRequest):
-    return {
-        "stub": True,
-        "params": req.model_dump(),
-        "metrics": {"annual_return": 0.182, "sharpe": 1.35, "max_drawdown": 0.146},
-        "message": "回测引擎尚未实现，返回示例数据",
-    }
+@router.get("/models/compare/status")
+def model_comparison_status():
+    from backend.panel.training.service import comparison_status
+
+    return comparison_status()
 
 
-class ChatRequest(BaseModel):
-    question: str
+@router.get("/models/compare/rankings")
+def model_comparison_rankings(
+    model_name: str,
+    date: str | None = None,
+    top_k: int = 20,
+    balanced: bool = True,
+):
+    """查询单个模型在某一测试日的独立股票排名。"""
+    from backend.panel.training.service import get_model_rankings
+
+    try:
+        return get_model_rankings(
+            model_name=model_name,
+            date=date,
+            top_k=top_k,
+            balanced=balanced,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/ai/chat")
-def ai_analyst_stub(req: ChatRequest):
-    return {
-        "stub": True,
-        "answer": f"（示例回答）你问的是：「{req.question}」。AI 分析师模块尚未接入大模型，"
-                  "后续将结合 α 变化、SHAP 解释与新闻摘要生成回答。",
-    }
+@router.post("/models/live-predict")
+def run_saved_models_on_latest_data(req: LivePredictRequest):
+    """更新最新日线并加载已有权重推理；不会触发模型训练。"""
+    from backend.panel.inference.service import run_live_prediction
+
+    try:
+        return run_live_prediction(**req.model_dump())
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except RuntimeError as exc:
+        status_code = 409 if "正在运行" in str(exc) else 500
+        raise HTTPException(status_code, str(exc)) from exc
+
+
+@router.get("/models/live-predict/status")
+def saved_models_latest_prediction_status():
+    from backend.panel.inference.service import live_prediction_status
+
+    return live_prediction_status()

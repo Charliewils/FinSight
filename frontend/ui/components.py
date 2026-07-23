@@ -103,6 +103,12 @@ def section_title(title: str, hint: str = "") -> None:
     )
 
 
+def _tooltip_attr(text: str) -> str:
+    """转义为可安全放进 HTML title 属性的字符串（原生浏览器悬浮提示）。"""
+    return (text.replace("&", "&amp;").replace('"', "&quot;")
+                .replace("<", "&lt;").replace(">", "&gt;"))
+
+
 def metric_card(
     label: str,
     value: str,
@@ -111,16 +117,22 @@ def metric_card(
     delta_tone: Literal["", "up", "down"] = "",
     icon: str = "activity",
     tone: Literal["", "bid", "ask", "signal"] = "",
+    help: str = "",
 ) -> str:
     tone_cls = f" fs-metric--{tone}" if tone else ""
     delta_cls = f" fs-metric__delta--{delta_tone}" if delta_tone else ""
     delta_html = (
         f'<div class="fs-metric__delta{delta_cls}">{delta}</div>' if delta else ""
     )
+    help_html = (
+        f'<span class="fs-metric__help" title="{_tooltip_attr(help)}">'
+        f'{lucide("help-circle", 13)}</span>'
+        if help else ""
+    )
     return (
         f'<div class="fs-metric{tone_cls}">'
         f'<div class="fs-metric__top">'
-        f'<span class="fs-metric__label">{label}</span>'
+        f'<span class="fs-metric__label">{label}{help_html}</span>'
         f'<span class="fs-metric__icon">{lucide(icon, 14)}</span>'
         f"</div>"
         f'<div class="fs-metric__value">{value}</div>'
@@ -153,6 +165,7 @@ def metric_grid(cards: Sequence[dict], *, columns: Optional[int] = None) -> None
                 delta_tone=c.get("delta_tone", ""),
                 icon=c.get("icon", "activity"),
                 tone=c.get("tone", ""),
+                help=c.get("help", ""),
             )
         )
     html.append("</div>")
@@ -171,10 +184,11 @@ def ticker_bar(items: Iterable[tuple[str, str]]) -> None:
 def alert_row(
     message: str,
     *,
-    level: Literal["ok", "warn", "danger"] = "warn",
+    level: Literal["ok", "warn", "danger", "info"] = "warn",
     icon: Optional[str] = None,
 ) -> None:
-    icons = {"ok": "circle-check", "warn": "circle-alert", "danger": "shield-alert"}
+    icons = {"ok": "circle-check", "warn": "circle-alert", "danger": "shield-alert",
+             "info": "help-circle"}
     ic = icon or icons[level]
     st.markdown(
         f"""
@@ -259,7 +273,7 @@ def show_plotly(fig, **kwargs) -> None:
     """Render Plotly with project defaults (no toolbar, responsive)."""
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        width="stretch",
         config=PLOTLY_CONFIG,
         **kwargs,
     )

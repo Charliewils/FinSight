@@ -17,3 +17,6 @@ data_cache/ + SQLite + 外部 LLM
 ```
 
 演示动线建议：panel 看风险/模型 → game 玩一局行情侦探 → advisor 复盘并给出现实配置建议。
+
+Alpha 日终：APScheduler `mon-fri 16:00` 增量更新 `universe` 行情并推理写入 `predictions`；
+也可手动：`.venv/bin/python scripts/panel/refresh_alpha_daily.py`。

@@ -16,7 +16,13 @@ logger = logging.getLogger(__name__)
 
 
 def _latest_feature_frame(panel: pd.DataFrame | None = None) -> pd.DataFrame:
-    panel = panel if panel is not None else load_panel()
+    if panel is None:
+        # 产品推理只打 CSI300 成分股，避免 data_cache 里多余 parquet 污染截面
+        try:
+            codes = load_constituents()["ts_code"].tolist()
+            panel = load_panel(codes=codes)
+        except Exception:
+            panel = load_panel()
     dates = sorted(panel["date"].unique())
     keep_from = dates[-(FEATURE_WARMUP + 30):][0] if len(dates) > FEATURE_WARMUP + 30 else dates[0]
     panel = panel[panel["date"] >= keep_from]
@@ -41,9 +47,15 @@ def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
     pred = booster.predict(X)
     day = day.copy()
     day["alpha_score"] = pred
-    day["rank_pct"] = day["alpha_score"].rank(pct=True)
-    # 把 CSRankNorm 预测映射为展示用「伪 5 日收益」：按分位线性缩放到约 ±3%
+    # average：并列时分位相同（科学上更合理）；展示排序用稳定次序
+    day["rank_pct"] = day["alpha_score"].rank(pct=True, method="average")
+    # 展示用「伪 5 日收益」：按分位线性缩放到约 ±3%（非模型直接输出）
     day["pred_return_5d"] = day["rank_pct"].map(lambda r: (r - 0.5) * 0.06)
+    # 置信度：相对截面分数离散度，避免头部全是 95%
+    mu = float(day["alpha_score"].mean())
+    sigma = float(day["alpha_score"].std(ddof=0)) or 1e-9
+    day["confidence"] = ((day["alpha_score"] - mu).abs() / sigma).clip(0, 3) / 3 * 0.45 + 0.50
+    day["confidence"] = day["confidence"].clip(0.50, 0.95)
 
     as_of = str(pd.Timestamp(day["date"].iloc[0]).date())
     mid = meta["model_id"]
@@ -55,22 +67,51 @@ def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
     db.init_db()
     _save_predictions(rows)
 
+    return _format_picks_response(
+        day, as_of=as_of, model_id=mid, backend=meta.get("backend"), top_k=top_k,
+    )
+
+
+def get_daily_picks(model_id: str | None = None, top_k: int = 20,
+                    force_refresh: bool = False) -> dict:
+    """优先读当日已落库预测；没有则现场推理。"""
+    if not force_refresh:
+        cached = _picks_from_db(model_id=model_id, top_k=top_k)
+        if cached is not None:
+            return cached
+    return predict_latest(model_id=model_id, top_k=top_k)
+
+
+def _stock_names(codes: list[str]) -> dict[str, str]:
     names: dict[str, str] = {}
     try:
-        info = data_service.get_stock_info(day["ts_code"].tolist())
+        info = data_service.get_stock_info(codes)
         names.update(dict(zip(info["ts_code"], info["name"])))
     except Exception:
         pass
     try:
         cons = load_constituents().set_index("ts_code")["name"].to_dict()
-        # 成分股名称优先（覆盖「代码当名称」的兜底）
         for k, v in cons.items():
             if v and v != k:
                 names[k] = v
     except Exception:
         pass
+    return names
 
-    top = day.nlargest(top_k, "alpha_score")
+
+def _format_picks_response(day: pd.DataFrame, *, as_of: str, model_id: str,
+                           backend: str | None, top_k: int) -> dict:
+    names = _stock_names(day["ts_code"].tolist())
+    day = day.copy()
+    if "pred_return_5d" not in day.columns:
+        day["pred_return_5d"] = day["rank_pct"].map(lambda r: (r - 0.5) * 0.06)
+    if "confidence" not in day.columns:
+        mu = float(day["alpha_score"].mean())
+        sigma = float(day["alpha_score"].std(ddof=0)) or 1e-9
+        day["confidence"] = ((day["alpha_score"] - mu).abs() / sigma).clip(0, 3) / 3 * 0.45 + 0.50
+        day["confidence"] = day["confidence"].clip(0.50, 0.95)
+    # 同分时按代码稳定排序，避免每次顺序乱跳
+    top = day.sort_values(["alpha_score", "ts_code"], ascending=[False, True]).head(top_k)
     picks = []
     for r in top.itertuples():
         picks.append({
@@ -79,20 +120,59 @@ def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
             "pred_return_5d": float(r.pred_return_5d),
             "alpha_score": float(r.alpha_score),
             "rank_pct": float(r.rank_pct),
-            "confidence": float(min(0.95, 0.5 + abs(r.rank_pct - 0.5))),
+            "confidence": float(r.confidence),
         })
     return {
         "stub": False,
         "date": as_of,
-        "model_id": mid,
-        "backend": meta.get("backend"),
+        "model_id": model_id,
+        "backend": backend,
         "n_universe": int(len(day)),
         "picks": picks,
+        "source": "live",
     }
 
 
-def _save_predictions(rows: list[dict]) -> None:
+def _picks_from_db(model_id: str | None, top_k: int) -> dict | None:
+    """若 predictions 表已有「面板最新交易日」且覆盖足够股票，直接组装 TopK。"""
+    from backend.panel.predict.registry import get_model_meta
+    from backend.panel.predict.universe import panel_asof_date
+
+    mid = model_id or get_active_model_id()
+    if not mid:
+        return None
+    as_of = panel_asof_date()
+    if not as_of:
+        return None
+    db.init_db()
     with db.get_conn() as conn:
+        rows = conn.execute(
+            """SELECT ts_code, alpha_score, rank_pct FROM predictions
+               WHERE date = ? AND model_id = ?
+               ORDER BY alpha_score DESC""",
+            (as_of, mid),
+        ).fetchall()
+    if len(rows) < 30:
+        return None
+    day = pd.DataFrame([dict(r) for r in rows])
+    meta = get_model_meta(mid) or {}
+    out = _format_picks_response(
+        day, as_of=as_of, model_id=mid, backend=meta.get("backend"), top_k=top_k,
+    )
+    out["source"] = "db"
+    return out
+
+
+def _save_predictions(rows: list[dict]) -> None:
+    if not rows:
+        return
+    as_of = rows[0]["date"]
+    mid = rows[0]["model_id"]
+    with db.get_conn() as conn:
+        conn.execute(
+            "DELETE FROM predictions WHERE date = ? AND model_id = ?",
+            (as_of, mid),
+        )
         conn.executemany(
             """INSERT OR REPLACE INTO predictions
                (date, ts_code, model_id, alpha_score, rank_pct)

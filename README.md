@@ -4,13 +4,11 @@
 
 技术栈：FastAPI `:8000` + Streamlit `:8600` + SQLite / `data_cache` + 外部 LLM（可降级）。
 
-
 | 模块  | 包名        | 说明                         | 状态                |
 | --- | --------- | -------------------------- | ----------------- |
 | 模块一 | `panel`   | 组合风险 / Alpha 推荐 / 模型实验室    | 可用                |
 | 模块二 | `game`    | 行情侦探社：双人 PVP 读图对决（静态托管）    | 可用                |
 | 模块三 | `advisor` | 问卷画像 + 规则建议 + LLM 对话       | 骨架（API 501）       |
-
 
 更细的设计说明见 `docs/`。
 
@@ -104,13 +102,11 @@ FinSight/
 
 每人只主攻自己模块目录，避免并行冲突：
 
-
 | 你负责          | 可以改                                                                                         | 尽量只读                     |
 | ------------ | ------------------------------------------------------------------------------------------- | ------------------------ |
 | panel（模块一）   | `backend/panel/`、`frontend/views/panel/`、`scripts/panel/`                                   | 共享层                      |
 | game（模块二）    | `backend/game/`、`frontend/views/game/`、`frontend/static/market_detective/`、`scripts/game/` | `data_service`、`db`      |
 | advisor（模块三） | `backend/advisor/`（含 `kb/`）、`frontend/views/advisor/`、`scripts/advisor/`                    | `db`；tools 可读 panel/game |
-
 
 **共享层改动需周知全组**：`data_service.py`、`db.py`、`config.py`、`main.py`、`frontend/app.py`、`api_client.py`、`requirements.txt`。
 
@@ -133,9 +129,10 @@ FinSight/
 
 ## 文档索引
 
-
-| 文档                                               | 内容        |
-| ------------------------------------------------ | --------- |
+| 文档                                               | 内容               |
+| -------------------------------------------------- | ------------------ |
 | `[docs/architecture.md](docs/architecture.md)`   | 系统架构与模块关系 |
-| `[docs/api_contracts.md](docs/api_contracts.md)` | REST 接口清单 |
+| `[docs/api_contracts.md](docs/api_contracts.md)` | REST 接口清单      |
 | `[docs/ownership.md](docs/ownership.md)`         | 目录边界与协作规则 |
+
+---

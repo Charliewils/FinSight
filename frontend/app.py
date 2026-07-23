@@ -20,46 +20,38 @@ st.set_page_config(
 
 apply_theme()
 
-MODULES = {
-    "投研面板": "panel",
-    "Market Detective": "game",
-    "财务顾问": "advisor",
-}
+MODULES = ("panel", "game", "advisor")
 
 PANEL_INVESTOR = {
-    "市场概览": stubs.market_overview,
-    "每日 Alpha 推荐": daily_picks.render,
-    "组合风险管理": None,
-    "AI 分析师": stubs.ai_analyst,
+    "market_overview": stubs.market_overview,
+    "daily_alpha": daily_picks.render,
+    "risk_management": None,
 }
 
 PANEL_RESEARCHER = {
-    "市场概览": stubs.market_overview,
-    "每日 Alpha 推荐": daily_picks.render,
-    "模型实验室": model_lab.render,
-    "策略模拟器": stubs.simulator,
-    "模型管理/注册": stubs.model_registry,
-    "组合风险管理": None,
-    "AI 分析师": stubs.ai_analyst,
+    "market_overview": stubs.market_overview,
+    "daily_alpha": daily_picks.render,
+    "model_lab": model_lab.render,
+    "model_registry": stubs.model_registry,
+    "risk_management": None,
 }
 
-module_label, role, page_name = top_nav(
-    modules=list(MODULES),
+module, role, page_name = top_nav(
+    modules=MODULES,
     panel_pages_by_role={
-        "投资者": list(PANEL_INVESTOR),
-        "研究员": list(PANEL_RESEARCHER),
+        "investor": list(PANEL_INVESTOR),
+        "researcher": list(PANEL_RESEARCHER),
     },
-    default_module="投研面板",
-    default_page="组合风险管理",
+    default_module="panel",
+    default_role="researcher",
+    default_page="model_lab",
 )
 
-module = MODULES[module_label]
-
 if module == "panel":
-    role = role or "投资者"
-    pages = PANEL_INVESTOR if role == "投资者" else PANEL_RESEARCHER
-    page_name = page_name if page_name in pages else "组合风险管理"
-    if page_name == "组合风险管理":
+    role = role or "investor"
+    pages = PANEL_INVESTOR if role == "investor" else PANEL_RESEARCHER
+    page_name = page_name if page_name in pages else "risk_management"
+    if page_name == "risk_management":
         risk_management.render(role)
     else:
         pages[page_name]()

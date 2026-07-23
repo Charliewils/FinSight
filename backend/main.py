@@ -15,6 +15,7 @@ from backend.config import PROJECT_ROOT
 from backend.game.router import router as game_router
 from backend.panel.risk.report import build_risk_report
 from backend.panel.router import router as panel_router
+from backend.panel.predict.jobs import daily_alpha_job
 
 _DETECTIVE_STATIC = PROJECT_ROOT / "frontend" / "static" / "market_detective"
 
@@ -51,8 +52,11 @@ async def lifespan(app: FastAPI):
     scheduler = BackgroundScheduler(timezone="Asia/Shanghai")
     scheduler.add_job(_daily_risk_job, "cron", day_of_week="mon-fri",
                       hour=15, minute=30, id="daily_risk")
+    # 收盘后稍晚：增量行情 + Alpha 推理落库
+    scheduler.add_job(daily_alpha_job, "cron", day_of_week="mon-fri",
+                      hour=16, minute=0, id="daily_alpha")
     scheduler.start()
-    logger.info("APScheduler 已启动（日终风险任务 15:30）")
+    logger.info("APScheduler 已启动（风险 15:30 / Alpha 16:00）")
     yield
     scheduler.shutdown(wait=False)
 
