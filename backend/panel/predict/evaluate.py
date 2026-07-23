@@ -1,4 +1,4 @@
-"""IC / RankIC / ICIR 与统一 TopK 回测。"""
+"""旧 LightGBM 路线使用的 IC / RankIC / ICIR 兼容函数。"""
 from __future__ import annotations
 
 import numpy as np

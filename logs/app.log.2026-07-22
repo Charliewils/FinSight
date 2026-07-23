@@ -1,0 +1,787 @@
+2026-07-22 11:47:22,725 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 11:47:22,728 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 11:47:22,728 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 11:47:22,729 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 11:48:21,748 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 11:49:18,866 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 11:49:19,761 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 12:07:17,593 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:56:27,854 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:56:43,620 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:56:46,418 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:56:48,639 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:56:49,262 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 17:57:20,085 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 18:09:08,685 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 18:09:19,116 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 18:09:19,118 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 18:09:19,119 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 18:09:19,121 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 18:09:19,237 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 18:09:23,635 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 18:09:23,637 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 18:09:23,638 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 18:09:23,640 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:44:04,412 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:44:08,066 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:44:08,067 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:44:08,068 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:44:08,069 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:44:08,175 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:44:11,258 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:44:11,258 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:44:11,259 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:44:11,260 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:44:11,372 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:44:14,267 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:44:14,269 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:44:14,269 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:44:14,270 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:44:56,735 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:44:59,838 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:44:59,839 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:44:59,839 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:44:59,840 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:44:59,945 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:45:03,333 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:45:03,334 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:45:03,334 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:45:03,335 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:46:37,905 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:46:40,753 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:46:40,754 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:46:40,754 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:46:40,756 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:46:40,859 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:46:43,615 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:46:43,617 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:46:43,617 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:46:43,618 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:46:43,725 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:46:46,749 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:46:46,750 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:46:46,751 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:46:46,751 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:48:09,005 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:48:12,020 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:48:12,021 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:48:12,021 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:48:12,022 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:48:12,132 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:48:14,813 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:48:14,814 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:48:14,814 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:48:14,816 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:48:14,919 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:48:17,871 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:48:17,872 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:48:17,873 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:48:17,873 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:49:24,492 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:49:27,816 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:49:27,816 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:49:27,817 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:49:27,817 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:49:27,925 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:49:31,081 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:49:31,083 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:49:31,083 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:49:31,084 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:50:27,025 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:50:29,442 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:50:29,443 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:50:29,443 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:50:29,444 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:50:29,550 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:50:32,685 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:50:32,687 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:50:32,687 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:50:32,688 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:50:32,793 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:50:36,066 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:50:36,067 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:50:36,067 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:50:36,068 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:52:11,246 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:52:14,012 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:52:14,013 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:52:14,013 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:52:14,013 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:52:14,119 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:52:17,089 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:52:17,090 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:52:17,090 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:52:17,091 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:55:13,417 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:55:16,555 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:55:16,556 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:55:16,556 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:55:16,557 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:55:18,561 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:55:21,711 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:55:21,711 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:55:21,712 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:55:21,712 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:56:14,865 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:56:17,582 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:56:17,582 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:56:17,582 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:56:17,583 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:56:17,688 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:56:20,818 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:56:20,819 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:56:20,819 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:56:20,820 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:56:37,752 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:56:41,795 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:56:41,796 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:56:41,796 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:56:41,797 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 20:56:41,903 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 20:56:45,073 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 20:56:45,075 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 20:56:45,075 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 20:56:45,076 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:02,792 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:09:19,073 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:09:19,074 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:09:19,074 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:09:19,075 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:19,176 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:09:22,494 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:09:22,494 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:09:22,495 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:09:22,496 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:39,077 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:09:42,360 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:09:42,360 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:09:42,361 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:09:42,362 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:44,790 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:09:48,452 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:09:48,453 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:09:48,453 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:09:48,455 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:48,558 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:09:52,678 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:09:52,679 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:09:52,680 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:09:52,681 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:09:57,082 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:10:02,271 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:10:02,272 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:10:02,272 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:10:02,273 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:10:02,389 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:10:05,653 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:10:05,654 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:10:05,654 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:10:05,655 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:10:06,305 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:10:10,491 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:10:10,491 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:10:10,492 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:10:10,493 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:10:38,106 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:10:43,158 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:10:43,158 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:10:43,159 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:10:43,160 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:13:12,134 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:13:15,123 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:13:15,126 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:13:15,126 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:13:15,127 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:24:11,685 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:24:11,686 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:24:11,686 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:24:11,687 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:24:23,530 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 21:28:52,000 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 21:32:08,600 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:32:08,600 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:32:11,777 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:32:11,778 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:32:11,778 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:32:11,779 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:32:11,891 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:32:12,281 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:32:12,282 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:32:12,282 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:32:12,283 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:32:12,389 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:32:15,627 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:32:15,628 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:32:15,628 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:32:15,629 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:32:15,694 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:32:15,695 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:32:15,695 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:32:15,696 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:33:55,861 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:33:55,964 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:33:59,052 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:33:59,053 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:33:59,053 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:33:59,054 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:33:59,168 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:33:59,196 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:33:59,197 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:33:59,197 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:33:59,198 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:33:59,300 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:34:02,893 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:34:02,895 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:02,895 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:02,896 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:34:03,028 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:34:03,029 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:03,029 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:03,030 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:34:45,775 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:34:45,775 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:34:48,392 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:34:48,393 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:48,393 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:48,393 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:48,393 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:48,394 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:34:48,501 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:34:48,501 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 21:34:51,538 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:34:51,539 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:51,539 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:51,540 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:34:51,549 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:34:51,549 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:34:51,550 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:34:51,551 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:38:01,054 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:02,356 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:06,279 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:06,586 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:15,718 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:16,071 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:23,189 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:23,631 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:28,416 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:36,275 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:36,933 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:55,811 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:56,185 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:57,373 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:57,869 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:58,119 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:58,329 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:58,552 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:38:58,680 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:44,282 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:46,612 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:46,885 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:52,434 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:52,627 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:55,658 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:55,895 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:39:56,050 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:16,534 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 21:40:16,534 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 21:40:16,535 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 21:40:16,536 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 21:40:24,201 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:24,795 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:25,158 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:25,451 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:25,642 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:30,128 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:30,328 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:30,541 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:30,708 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:36,563 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:36,755 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:36,932 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:37,196 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:40:37,379 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 47, in run_comparison_job
+    panel = load_panel()
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\predict\universe.py", line 175, in load_panel
+    raise FileNotFoundError(
+        f"未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py")
+FileNotFoundError: 未找到行情 Parquet，请先运行: python scripts/panel/fetch_universe.py
+2026-07-22 21:42:31,735 ERROR backend.panel.training.service: 模型比较任务失败
+Traceback (most recent call last):
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\training\service.py", line 57, in run_comparison_job
+    dataset = build_common_dataset(panel, config=config)
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\data\dataset.py", line 54, in build_common_dataset
+    validate_common_frame(frame, feature_columns=feature_columns)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Desktop\SWS3022FinTech\FinSight\backend\panel\data\validation.py", line 21, in validate_common_frame
+    raise ValueError("统一数据集为空")
+ValueError: 统一数据集为空
+2026-07-22 21:46:39,847 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 21:56:58,049 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 22:06:11,323 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:06:11,332 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:06:16,049 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:06:16,050 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:06:16,050 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:06:16,051 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:06:16,161 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:06:20,182 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:06:20,184 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:06:20,184 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:06:20,185 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:06:20,291 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:06:24,434 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:06:24,435 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:06:24,435 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:06:24,436 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:07:37,202 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:07:40,186 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:07:40,187 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:07:40,187 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:07:40,188 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:07:40,862 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-22 22:08:45,886 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:08:50,924 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:08:50,926 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:08:50,926 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:08:50,927 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:08:51,032 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:08:53,973 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:08:53,973 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:08:53,973 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:08:53,974 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:10:43,207 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:10:45,656 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:10:45,657 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:10:45,657 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:10:45,659 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:14:06,244 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:14:06,244 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:14:06,245 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:14:06,247 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:28:46,396 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:28:51,327 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:28:51,327 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:28:51,328 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:28:51,330 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:28:51,438 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:28:54,934 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:28:54,935 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:28:54,935 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:28:54,936 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:28:55,044 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:28:58,426 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:28:58,427 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:28:58,427 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:28:58,428 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:29:48,334 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:29:51,556 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:29:51,557 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:29:51,557 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:29:51,558 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:29:51,661 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:29:55,981 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:29:55,982 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:29:55,982 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:29:55,984 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:30:45,144 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:30:47,959 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:30:47,959 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:30:47,960 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:30:47,960 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:32:07,916 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:32:10,735 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:32:10,736 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:32:10,736 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:32:10,736 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:32:10,838 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:32:14,014 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:32:14,015 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:32:14,015 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:32:14,016 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:34:14,072 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:34:16,930 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:34:16,930 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:34:16,931 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:34:16,932 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:37:59,799 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:38:02,741 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:38:02,742 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:38:02,742 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:38:02,743 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:38:02,848 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:38:05,984 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:38:05,985 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:38:05,986 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:38:05,987 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:38:06,095 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:38:09,009 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:38:09,009 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:38:09,009 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:38:09,010 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:39:04,543 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:39:07,670 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:39:07,670 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:39:07,671 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:39:07,672 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:39:07,779 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:39:11,249 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:39:11,250 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:39:11,250 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:39:11,251 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:39:11,353 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:39:15,110 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:39:15,111 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:39:15,111 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:39:15,112 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:51:39,673 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:51:43,122 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:51:43,122 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:51:43,124 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:51:43,125 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:52:13,719 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:52:17,768 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:52:17,768 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:52:17,769 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:52:17,769 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:53:49,249 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:53:52,408 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:53:52,408 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:53:52,408 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:53:52,409 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:53:52,525 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:53:55,363 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:53:55,364 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:53:55,364 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:53:55,365 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:54:10,939 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:54:14,292 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:54:14,293 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:54:14,293 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:54:14,294 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:54:14,410 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:54:18,668 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:54:18,669 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:54:18,670 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:54:18,670 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:55:14,600 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:55:17,548 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:55:17,549 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:55:17,549 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:55:17,550 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:57:21,884 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:57:24,750 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:57:24,750 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:57:24,750 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:57:24,752 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:58:40,956 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:58:43,719 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:58:43,719 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:58:43,719 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:58:43,720 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:58:43,832 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:58:47,110 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:58:47,111 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:58:47,111 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:58:47,112 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:59:15,647 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:59:18,380 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:59:18,381 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:59:18,381 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:59:18,382 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 22:59:43,438 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 22:59:46,188 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 22:59:46,189 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 22:59:46,189 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 22:59:46,190 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 23:00:13,840 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-22 23:00:17,724 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 23:00:17,725 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 23:00:17,726 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 23:00:17,727 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-22 23:13:29,355 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-22 23:13:29,356 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-22 23:13:29,356 INFO apscheduler.scheduler: Scheduler started
+2026-07-22 23:13:29,358 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）

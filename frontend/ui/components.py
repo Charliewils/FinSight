@@ -273,7 +273,7 @@ def show_plotly(fig, **kwargs) -> None:
     """Render Plotly with project defaults (no toolbar, responsive)."""
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        width="stretch",
         config=PLOTLY_CONFIG,
         **kwargs,
     )

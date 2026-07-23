@@ -16,7 +16,7 @@
 | GET     | `/models`                  | 模型注册表                     |
 | POST    | `/models/train`            | 启动训练                      |
 | GET     | `/models/train/status`     | 训练进度                      |
-| GET     | `/market/overview`         | 市场概览（桩）                   |
+| GET     | `/market/overview`         | 指数、行业涨跌、市场宽度与实时新闻 |
 | POST    | `/simulator/backtest`      | 策略回测（桩）                   |
 | POST    | `/ai/chat`                 | AI 分析师（桩，后续可由 advisor 承接） |
 

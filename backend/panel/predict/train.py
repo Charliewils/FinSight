@@ -1,4 +1,4 @@
-"""LightGBM（或 HistGBM 回退）滚动训练流水线。"""
+"""兼容旧接口的 LightGBM 滚动训练流水线（仅预测指标，不含回测）。"""
 from __future__ import annotations
 
 import logging
@@ -15,7 +15,7 @@ from backend.config import (
 )
 from backend.panel.predict.booster import get_backend, train_booster
 from backend.panel.predict.dataset import build_train_frame, rolling_splits
-from backend.panel.predict.evaluate import calc_ic_series, summarize_ic, topk_backtest
+from backend.panel.predict.evaluate import calc_ic_series, summarize_ic
 from backend.panel.predict.registry import save_model
 from backend.panel.predict.universe import load_panel
 
@@ -83,8 +83,6 @@ def run_training(max_stocks: int | None = None,
 
         oos = pd.concat(fold_preds, ignore_index=True)
         oos_ic = summarize_ic(calc_ic_series(oos, label_col="fwd_ret"))
-        bt = topk_backtest(oos, top_k=top_k, hold_days=PREDICT_HORIZON)
-
         _set_state(progress=0.8, message="终训全样本模型…")
         # 用最后一段 valid 之前的全部数据做终训
         last_valid_start = splits[-1][2]
@@ -102,12 +100,7 @@ def run_training(max_stocks: int | None = None,
         )
 
         model_id = model_id or f"lgbm_{datetime.now().strftime('%Y%m%d_%H%M')}"
-        metrics = {
-            **oos_ic,
-            "annual_return": bt["annual_return"],
-            "sharpe": bt["sharpe"],
-            "max_drawdown": bt["max_drawdown"],
-        }
+        metrics = dict(oos_ic)
         meta = save_model(
             model_id, booster, feature_cols, metrics,
             extra={
@@ -122,7 +115,6 @@ def run_training(max_stocks: int | None = None,
             "model_id": model_id,
             "backend": backend,
             "metrics": metrics,
-            "nav_curve": bt["nav_curve"],
             "meta": meta,
         }
         _set_state(status="done", progress=1.0, message="训练完成", result=result)

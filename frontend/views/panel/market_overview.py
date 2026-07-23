@@ -1,0 +1,402 @@
+"""Premium one-screen A-share market radar."""
+from __future__ import annotations
+
+from datetime import datetime
+from html import escape
+from urllib.parse import urlparse
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from frontend.api_client import get
+from frontend.i18n import tr
+from frontend.ui import (
+    alert_row,
+    empty_state,
+    page_header,
+    plotly_layout,
+    section_title,
+    show_plotly,
+)
+from frontend.ui.components import PLOTLY_COLORS
+from frontend.ui.icons import lucide
+
+_STATUS_LABELS = {
+    "pre_open": ("集合竞价", "PRE-OPEN"),
+    "trading": ("交易中", "LIVE"),
+    "lunch_break": ("午间休市", "MIDDAY BREAK"),
+    "closed": ("已收盘", "CLOSED"),
+}
+
+_BAND_LABELS = {
+    "leading": ("领涨", "Leading"),
+    "steady": ("震荡", "Steady"),
+    "lagging": ("承压", "Lagging"),
+}
+
+
+def _render_html(markup: str) -> None:
+    """Render sibling HTML nodes without Markdown treating indentation as code."""
+    compact = "".join(line.strip() for line in markup.splitlines())
+    st.markdown(compact, unsafe_allow_html=True)
+
+
+def _safe_url(value: object) -> str:
+    url = str(value or "").strip()
+    parsed = urlparse(url)
+    return url if parsed.scheme in {"http", "https"} and parsed.netloc else ""
+
+
+def _format_amount(value: object) -> str:
+    try:
+        amount = float(value or 0)
+    except (TypeError, ValueError):
+        return "—"
+    if not amount:
+        return "—"
+    if abs(amount) >= 1_000_000_000_000:
+        return f"{amount / 1_000_000_000_000:.2f}万亿"
+    if abs(amount) >= 100_000_000:
+        return f"{amount / 100_000_000:.1f}亿"
+    if abs(amount) >= 10_000:
+        return f"{amount / 10_000:.1f}万"
+    return f"{amount:,.0f}"
+
+
+def _format_as_of(value: object) -> str:
+    text = str(value or "")
+    try:
+        dt = datetime.fromisoformat(text)
+        return dt.strftime("%m月%d日 %H:%M:%S")
+    except ValueError:
+        return text or "—"
+
+
+def _index_tape(indices: list[dict]) -> None:
+    cards = []
+    for item in indices:
+        change = float(item.get("change_pct") or 0)
+        tone = "up" if change >= 0 else "down"
+        cards.append(
+            f"""
+            <div class="mo-index-card mo-index-card--{tone}">
+              <div class="mo-index-card__top">
+                <span>{escape(str(item.get("name") or "—"))}</span>
+                <span class="mo-index-card__code">{escape(str(item.get("code") or ""))}</span>
+              </div>
+              <div class="mo-index-card__value">{float(item.get("value") or 0):,.2f}</div>
+              <div class="mo-index-card__foot">
+                <span class="mo-index-card__delta">{change:+.2f}%</span>
+                <span>{tr("成交额", "Turnover")} {_format_amount(item.get("amount"))}</span>
+              </div>
+            </div>
+            """
+        )
+    _render_html(
+        f'<div class="mo-index-tape">{"".join(cards)}</div>',
+    )
+
+
+def _pulse_panel(data: dict) -> None:
+    breadth = data.get("breadth") or {}
+    sentiment = int(data.get("sentiment_index") or 50)
+    if sentiment >= 65:
+        signal_zh, signal_en = "偏强", "Risk-on"
+    elif sentiment <= 35:
+        signal_zh, signal_en = "谨慎", "Defensive"
+    else:
+        signal_zh, signal_en = "均衡", "Balanced"
+    up_ratio = float(breadth.get("up_ratio") or 0)
+    leading = int(breadth.get("leading_sectors") or 0)
+    lagging = int(breadth.get("lagging_sectors") or 0)
+    _render_html(
+        f"""
+        <div class="mo-pulse">
+          <div class="mo-pulse__score">
+            <span class="mo-pulse__eyebrow">{tr("市场温度", "Market pulse")}</span>
+            <strong>{sentiment}</strong><span>/100</span>
+            <small>{tr(signal_zh, signal_en)}</small>
+          </div>
+          <div class="mo-pulse__meter" aria-label="{tr("市场温度", "Market pulse")} {sentiment}">
+            <span style="width:{max(0, min(100, sentiment))}%"></span>
+          </div>
+          <div class="mo-pulse__stats">
+            <div><span>{tr("上涨占比", "Advance ratio")}</span><strong>{up_ratio:.1f}%</strong></div>
+            <div><span>{tr("领涨行业", "Leading")}</span><strong>{leading}</strong></div>
+            <div><span>{tr("承压行业", "Lagging")}</span><strong>{lagging}</strong></div>
+          </div>
+        </div>
+        """,
+    )
+
+
+def _sector_treemap(sectors: list[dict]) -> None:
+    frame = pd.DataFrame(sectors).copy()
+    if len(frame) > 72:
+        # Keep the map legible; the sortable table below still contains every row.
+        frame = frame.nlargest(72, "market_cap")
+    frame["size"] = pd.to_numeric(frame["market_cap"], errors="coerce").fillna(0)
+    if not frame["size"].gt(0).any():
+        frame["size"] = 1
+    else:
+        floor = frame.loc[frame["size"].gt(0), "size"].quantile(0.15)
+        frame["size"] = frame["size"].clip(lower=max(floor, 1))
+    frame["涨跌幅"] = pd.to_numeric(frame["change_pct"], errors="coerce").fillna(0)
+    frame["行业"] = frame["sector"]
+    frame["上涨家数"] = frame["advancers"]
+    frame["下跌家数"] = frame["decliners"]
+    frame["净流入"] = frame["net_inflow"].map(_format_amount)
+    fig = px.treemap(
+        frame,
+        path=["行业"],
+        values="size",
+        color="涨跌幅",
+        color_continuous_scale=[
+            [0.0, "#DC2626"],
+            [0.42, "#FEE2E2"],
+            [0.5, "#F8FAFC"],
+            [0.58, "#DCFCE7"],
+            [1.0, "#16A34A"],
+        ],
+        color_continuous_midpoint=0,
+        custom_data=["涨跌幅", "上涨家数", "下跌家数", "净流入"],
+    )
+    fig.data[0].labels = [
+        "" if label in (None, "undefined") else label
+        for label in fig.data[0].labels
+    ]
+    fig.update_traces(
+        texttemplate="<b>%{label}</b><br>%{customdata[0]:+.2f}%",
+        hovertemplate=(
+            "<b>%{label}</b><br>"
+            f"{tr('涨跌幅', 'Change')}: %{{customdata[0]:+.2f}}%<br>"
+            f"{tr('上涨 / 下跌', 'Advancers / decliners')}: "
+            "%{customdata[1]} / %{customdata[2]}<br>"
+            f"{tr('主力净流入', 'Net inflow')}: %{{customdata[3]}}<extra></extra>"
+        ),
+        marker=dict(line=dict(width=2, color="#FFFFFF")),
+        textfont=dict(family="Inter, sans-serif", size=13),
+        root_color="#FFFFFF",
+    )
+    layout = plotly_layout(height=510)
+    layout.update(
+        margin=dict(t=8, b=8, l=8, r=8),
+        coloraxis_colorbar=dict(
+            title=tr("涨跌 %", "Change %"),
+            thickness=10,
+            len=0.72,
+            tickfont=dict(size=10),
+        ),
+    )
+    fig.update_layout(**layout)
+    show_plotly(fig)
+
+
+def _sector_rank_item(item: dict, rank: int) -> str:
+    change = float(item.get("change_pct") or 0)
+    tone = "up" if change >= 0 else "down"
+    width = min(100, max(7, abs(change) / 4 * 100))
+    leader = escape(str(item.get("leader") or "—"))
+    return f"""
+      <div class="mo-sector-row">
+        <span class="mo-sector-row__rank">{rank:02d}</span>
+        <div class="mo-sector-row__main">
+          <div class="mo-sector-row__line">
+            <strong>{escape(str(item.get("sector") or "—"))}</strong>
+            <span class="mo-sector-row__delta mo-sector-row__delta--{tone}">{change:+.2f}%</span>
+          </div>
+          <div class="mo-sector-row__bar"><span class="mo-sector-row__bar--{tone}" style="width:{width:.0f}%"></span></div>
+          <div class="mo-sector-row__meta">
+            <span>{tr("领涨", "Leader")} {leader}</span>
+            <span>{item.get("advancers", 0)} ↑ / {item.get("decliners", 0)} ↓</span>
+          </div>
+        </div>
+      </div>
+    """
+
+
+def _sector_bands(sectors: list[dict]) -> None:
+    columns = st.columns(3, gap="large")
+    configs = (
+        ("leading", "trending-up"),
+        ("steady", "activity"),
+        ("lagging", "shield-alert"),
+    )
+    for column, (band, icon) in zip(columns, configs):
+        items = [item for item in sectors if item.get("band") == band]
+        if band == "lagging":
+            items = sorted(items, key=lambda x: x.get("change_pct", 0))
+        else:
+            items = sorted(
+                items, key=lambda x: x.get("change_pct", 0), reverse=True
+            )
+        label = tr(*_BAND_LABELS[band])
+        with column:
+            _render_html(
+                f"""
+                <div class="mo-band-head mo-band-head--{band}">
+                  <span>{lucide(icon, 15)}</span>
+                  <strong>{label}</strong>
+                  <small>{len(items)} {tr("个行业", "sectors")}</small>
+                </div>
+                <div class="mo-sector-list">
+                  {"".join(_sector_rank_item(item, i + 1) for i, item in enumerate(items[:6]))}
+                </div>
+                """,
+            )
+
+
+def _news_feed(news: list[dict]) -> None:
+    items = []
+    for index, item in enumerate(news[:8]):
+        title = escape(str(item.get("title") or "—"))
+        source = escape(str(item.get("source") or tr("财经资讯", "Finance")))
+        published = escape(str(item.get("published_at") or ""))
+        category = escape(str(item.get("category") or tr("财经", "Finance")))
+        url = _safe_url(item.get("url"))
+        title_html = (
+            f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>'
+            if url else f"<span>{title}</span>"
+        )
+        items.append(
+            f"""
+            <article class="mo-news-item">
+              <div class="mo-news-item__rail">
+                <span>{index + 1:02d}</span><i></i>
+              </div>
+              <div class="mo-news-item__body">
+                <div class="mo-news-item__meta">
+                  <span>{category}</span><time>{published}</time>
+                </div>
+                <h4>{title_html}</h4>
+                <small>{source}</small>
+              </div>
+            </article>
+            """
+        )
+    _render_html(
+        f'<div class="mo-news-feed">{"".join(items)}</div>',
+    )
+
+
+def _detail_table(sectors: list[dict]) -> None:
+    frame = pd.DataFrame(sectors)
+    if frame.empty:
+        return
+    frame["分类"] = frame["band"].map(
+        lambda value: tr(*_BAND_LABELS.get(value, _BAND_LABELS["steady"]))
+    )
+    frame["涨跌幅"] = frame["change_pct"]
+    frame["换手率"] = frame["turnover_rate"]
+    frame["主力净流入"] = frame["net_inflow"]
+    frame["上涨 / 下跌"] = (
+        frame["advancers"].astype(str) + " / " + frame["decliners"].astype(str)
+    )
+    frame["领涨股"] = frame["leader"]
+    view = frame[
+        ["sector", "分类", "涨跌幅", "换手率", "主力净流入", "上涨 / 下跌", "领涨股"]
+    ].rename(columns={"sector": tr("行业", "Sector")})
+    st.dataframe(
+        view,
+        hide_index=True,
+        width="stretch",
+        height=430,
+        column_config={
+            "涨跌幅": st.column_config.NumberColumn(
+                tr("涨跌幅", "Change"), format="%+.2f%%"
+            ),
+            "换手率": st.column_config.NumberColumn(
+                tr("换手率", "Turnover"), format="%.2f%%"
+            ),
+            "主力净流入": st.column_config.NumberColumn(
+                tr("主力净流入", "Net inflow"), format="%.0f"
+            ),
+        },
+    )
+
+
+def render() -> None:
+    try:
+        data = get("/market/overview")
+    except Exception as exc:
+        page_header(
+            tr("市场概览", "Market Overview"),
+            tr("A 股指数、行业温度与实时资讯的一屏雷达。",
+               "A one-screen radar for A-share indices, sectors, and live news."),
+            eyebrow="Panel · Market radar",
+            icon="radar",
+            status=None,
+        )
+        empty_state(
+            tr("市场数据暂时不可用", "Market data unavailable"),
+            tr(f"请确认后端已启动：{exc}", f"Make sure the API is running: {exc}"),
+            icon="circle-alert",
+        )
+        return
+
+    status_key = str(data.get("market_status") or "closed")
+    status = tr(*_STATUS_LABELS.get(status_key, _STATUS_LABELS["closed"]))
+    page_header(
+        tr("市场概览", "Market Overview"),
+        tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
+           "Read the session through direction, rotation, and catalysts."),
+        eyebrow=tr(
+            f"Panel · A股雷达 · {_format_as_of(data.get('as_of'))}",
+            f"Panel · A-share radar · {_format_as_of(data.get('as_of'))}",
+        ),
+        icon="radar",
+        status=status,
+    )
+
+    if data.get("is_fallback"):
+        alert_row(
+            tr(
+                "部分公开数据源暂时不可达；相关区域已切换为降级快照，恢复后会自动更新。",
+                "Some public feeds are unavailable; affected areas use a fallback snapshot.",
+            ),
+            level="warn",
+            icon="circle-alert",
+        )
+
+    _index_tape(data.get("indices") or [])
+    _pulse_panel(data)
+
+    sectors = data.get("sector_rotation") or []
+    news = data.get("news") or []
+    left, right = st.columns([1.75, 1], gap="large")
+    with left:
+        section_title(
+            tr("行业温度图", "Sector temperature map"),
+            tr(
+                f"市值前 {min(72, len(sectors))} / 全部 {len(sectors)} 个行业",
+                f"Top {min(72, len(sectors))} by cap / {len(sectors)} total",
+            ),
+        )
+        _sector_treemap(sectors)
+    with right:
+        section_title(
+            tr("实时市场要闻", "Live market news"),
+            tr("最新优先", "LATEST FIRST"),
+        )
+        _news_feed(news)
+
+    section_title(
+        tr("行业强弱分层", "Sector strength bands"),
+        tr("阈值：±0.50%", "THRESHOLD ±0.50%"),
+    )
+    _sector_bands(sectors)
+
+    section_title(
+        tr("全部行业明细", "All sector details"),
+        tr("支持排序", "SORTABLE"),
+    )
+    _detail_table(sectors)
+    st.caption(
+        tr(
+            f"数据源：{data.get('source', '公开市场数据')} · "
+            "行情约每 60 秒刷新 · 仅供研究展示，不构成投资建议",
+            f"Source: {data.get('source', 'public market data')} · "
+            "Quotes refresh about every 60 seconds · For research only",
+        )
+    )

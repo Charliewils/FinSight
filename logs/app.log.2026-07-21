@@ -1,0 +1,32 @@
+2026-07-21 21:06:51,335 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-21 21:06:51,338 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-21 21:06:51,338 INFO apscheduler.scheduler: Scheduler started
+2026-07-21 21:06:51,338 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-21 21:23:54,444 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-21 21:23:54,445 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-21 21:23:54,445 INFO apscheduler.scheduler: Scheduler started
+2026-07-21 21:23:54,446 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-21 21:23:57,848 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-21 21:24:05,088 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-21 21:24:05,088 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-21 21:24:05,088 INFO apscheduler.scheduler: Scheduler started
+2026-07-21 21:24:05,089 INFO backend.main: APScheduler 已启动（日终风险任务 15:30）
+2026-07-21 21:25:14,712 WARNING backend.data_service: akshare 拉取 600519.SH 失败: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=1.600519&beg=20240412&end=20260721 (Caused by ConnectTimeoutError(<HTTPSConnection(host='push2his.eastmoney.com', port=443) at 0x18f2efb8830>, 'Connection to push2his.eastmoney.com timed out. (connect timeout=None)'))
+2026-07-21 21:25:35,755 WARNING backend.data_service: akshare 拉取 300750.SZ 失败: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=0.300750&beg=20240412&end=20260721 (Caused by ConnectTimeoutError(<HTTPSConnection(host='push2his.eastmoney.com', port=443) at 0x18f2efbca50>, 'Connection to push2his.eastmoney.com timed out. (connect timeout=None)'))
+2026-07-21 21:25:56,787 WARNING backend.data_service: akshare 拉取 601318.SH 失败: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries exceeded with url: /api/qt/stock/kline/get?fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5%2Cf6&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58%2Cf59%2Cf60%2Cf61%2Cf116&ut=7eea3edcaed734bea9cbfc24409ed989&klt=101&fqt=1&secid=1.601318&beg=20240412&end=20260721 (Caused by ConnectTimeoutError(<HTTPSConnection(host='push2his.eastmoney.com', port=443) at 0x18f2efbdf90>, 'Connection to push2his.eastmoney.com timed out. (connect timeout=None)'))
+2026-07-21 21:26:05,482 WARNING backend.data_service: akshare 拉取 002415.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:06,462 WARNING backend.data_service: akshare 拉取 600900.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:07,283 WARNING backend.data_service: akshare 拉取 601012.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:08,145 WARNING backend.data_service: akshare 拉取 000333.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:08,758 INFO backend.data_service: 指数 000300.SH 已由 akshare 拉取，共 5953 行
+2026-07-21 21:26:09,585 WARNING backend.data_service: akshare 拉取 600519.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:10,673 WARNING backend.data_service: akshare 拉取 300750.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:11,576 WARNING backend.data_service: akshare 拉取 601318.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:12,986 WARNING backend.data_service: akshare 拉取 600036.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:13,845 WARNING backend.data_service: akshare 拉取 000858.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:15,755 WARNING backend.data_service: akshare 拉取 601899.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:16,718 WARNING backend.data_service: akshare 拉取 002415.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:17,755 WARNING backend.data_service: akshare 拉取 600900.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:19,672 WARNING backend.data_service: akshare 拉取 601012.SH 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:20,605 WARNING backend.data_service: akshare 拉取 000333.SZ 失败: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+2026-07-21 21:26:21,740 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-21 alerts=2
