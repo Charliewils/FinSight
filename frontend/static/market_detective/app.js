@@ -61,6 +61,10 @@ const UI = {
     chartAverages: "Short / long average lines",
     chartSealed: "Next 3 days sealed",
     marketDataNote: "Historical OHLC sample · Q1 2024 · offline case data. Story clues are game-authored.",
+    expandChart: "Enlarge candlestick chart",
+    closeChart: "Close",
+    chartLightboxKicker: "Candlestick close-up",
+    chartLightboxTitle: "{code} · {name}",
     marketBoardAria: "Four-stock board",
     tradableStocks: "Tradable stocks",
     clueBoardAria: "Text clues",
@@ -117,7 +121,9 @@ const UI = {
     duelHintDefault: "You have 3 challenges this case. If calls differ and someone challenges, the correct call earns 1 duel badge.",
     challenge: "Challenge",
     lockDecision: "Seal and hand off",
+    sealedDecision: "Sealed",
     settlementLabel: "Settlement",
+    showAllMoves: "Show all moves",
     revealChartAria: "Revealed price path",
     caseNote: "Case note",
     nextRound: "Next round",
@@ -234,6 +240,11 @@ const UI = {
     chartPast20: "过去 20 天价格",
     chartAverages: "短期 / 长期平均价格线",
     chartSealed: "未来 3 天走势已封存",
+    marketDataNote: "历史 OHLC 样本 · 2024 年一季度 · 离线案件数据。故事线索为游戏编写。",
+    expandChart: "放大 K 线图",
+    closeChart: "关闭",
+    chartLightboxKicker: "K 线放大查看",
+    chartLightboxTitle: "{code} · {name}",
     marketBoardAria: "四股行情板",
     tradableStocks: "可交易股票",
     clueBoardAria: "文字线索",
@@ -258,6 +269,20 @@ const UI = {
     actionBuy: "买入",
     actionSell: "卖出",
     actionHold: "持有",
+    tradeBasket: "交易篮",
+    tradeBasketHelp: "最多添加 {max} 笔订单。先卖后买。",
+    addOrder: "添加订单",
+    removeOrder: "移除",
+    orderSide: "方向",
+    orderSymbol: "标的",
+    orderQuantity: "股数",
+    orderLimit: "本回合最多添加 {max} 笔订单。",
+    orderEmpty: "尚未下单。现金与持仓保持不变。",
+    orderSummary: "卖出回笼 {proceeds} · 买入花费 {cost} · 事后现金 {cash}",
+    duplicateOrder: "同一标的每回合只能下一笔单。",
+    basketCashShort: "计划卖出后现金仍不够。需要 {cost}，但只有 {cash}。",
+    sealedDecision: "已封存",
+    showAllMoves: "显示全部走势",
     tradeSymbol: "本次操作标的",
     tradeQty: "买卖数量（股）",
     actionHintDefault: "请输入股数。买入须为 100 股的整数倍。",
@@ -583,14 +608,48 @@ const els = {
   roundList: document.querySelector("#round-list"), roundLabel: document.querySelector("#round-label"), phaseLabel: document.querySelector("#phase-label"),
   stockName: document.querySelector("#stock-name"), sectorLabel: document.querySelector("#sector-label"), eventTitle: document.querySelector("#event-title"), eventCopy: document.querySelector("#event-copy"), marketNote: document.querySelector("#market-note"), quotePrice: document.querySelector("#quote-price"), quoteChange: document.querySelector("#quote-change"),
   priceChart: document.querySelector("#price-chart"), strengthChart: document.querySelector("#strength-chart"), clueList: document.querySelector("#clue-list"), marketBoardList: document.querySelector("#market-board-list"), caseTarget: document.querySelector("#case-target"), openTurn: document.querySelector("#open-turn"), actionHeading: document.querySelector("#action-heading"), actionDetail: document.querySelector("#action-detail"), investigationControls: document.querySelector("#investigation-controls"), investigationKicker: document.querySelector("#investigation-kicker"), investigationTitle: document.querySelector("#investigation-title"), advanceInvestigation: document.querySelector("#advance-investigation"), reviewFullBoard: document.querySelector("#review-full-board"),
+  expandPriceChart: document.querySelector("#expand-price-chart"), expandRevealChart: document.querySelector("#expand-reveal-chart"), chartLightbox: document.querySelector("#chart-lightbox"), chartLightboxCanvas: document.querySelector("#chart-lightbox-canvas"), chartLightboxTitle: document.querySelector("#chart-lightbox-title"), chartLightboxKicker: document.querySelector("#chart-lightbox-kicker"), chartLightboxNote: document.querySelector("#chart-lightbox-note"), chartLightboxClose: document.querySelector("#chart-lightbox-close"),
   turnScreen: document.querySelector("#turn-screen"), turnBadge: document.querySelector("#turn-badge"), turnOverline: document.querySelector("#turn-overline"), backToBoard: document.querySelector("#back-to-board"), decisionForm: document.querySelector("#decision-form"), orderList: document.querySelector("#order-list"), addOrder: document.querySelector("#add-order"), orderHelper: document.querySelector("#order-helper"), orderSummary: document.querySelector("#order-summary"), lockDecision: document.querySelector("#lock-decision"),
-  settlementScreen: document.querySelector("#settlement-screen"), settlementTitle: document.querySelector("#settlement-title"), actualOutcome: document.querySelector("#actual-outcome"), revealChart: document.querySelector("#reveal-chart"), settlementComparison: document.querySelector("#settlement-comparison"), settlementExplanation: document.querySelector("#settlement-explanation"), nextRound: document.querySelector("#next-round"),
+  settlementScreen: document.querySelector("#settlement-screen"), settlementTitle: document.querySelector("#settlement-title"), actualOutcome: document.querySelector("#actual-outcome"), revealChart: document.querySelector("#reveal-chart"), settlementComparison: document.querySelector("#settlement-comparison"), settlementExplanation: document.querySelector("#settlement-explanation"), skipReveal: document.querySelector("#skip-reveal"), nextRound: document.querySelector("#next-round"),
   finalScreen: document.querySelector("#final-screen"), winnerTitle: document.querySelector("#winner-title"), winnerCopy: document.querySelector("#winner-copy"), finalScoreboard: document.querySelector("#final-scoreboard"), restartGame: document.querySelector("#restart-game"), returnLobby: document.querySelector("#return-lobby"),
   valueA: document.querySelector("#value-a"), valueB: document.querySelector("#value-b"), portfolioA: document.querySelector("#portfolio-a"), portfolioB: document.querySelector("#portfolio-b"), duelA: document.querySelector("#duel-a"), duelB: document.querySelector("#duel-b"),
   duelToggle: document.querySelector("#duel-toggle"), duelHint: document.querySelector("#duel-hint"),
 };
 
 let state;
+let settlementRevealTimer = null;
+let settlementRevealCount = 0;
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function replayMotion(element, className, duration = 600, delay = 0) {
+  if (!element || prefersReducedMotion()) return;
+  window.setTimeout(() => {
+    element.classList.remove(className);
+    window.requestAnimationFrame(() => {
+      element.classList.add(className);
+      window.setTimeout(() => element.classList.remove(className), duration);
+    });
+  }, delay);
+}
+
+function animateBoardEntry() {
+  [document.querySelector(".topbar"), document.querySelector(".player-strip"), document.querySelector(".main-evidence"), els.investigationControls]
+    .forEach((element, index) => replayMotion(element, "board-enter", 560, index * 75));
+}
+
+function animateStockSwap() {
+  replayMotion(document.querySelector(".main-evidence"), "stock-swap", 340);
+  const quote = document.querySelector(".quote-block");
+  if (!quote || prefersReducedMotion()) return;
+  quote.classList.remove("is-ticking");
+  window.requestAnimationFrame(() => {
+    quote.classList.add("is-ticking");
+    window.setTimeout(() => quote.classList.remove("is-ticking"), 420);
+  });
+}
 
 function applyStaticI18n() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
@@ -638,6 +697,7 @@ function setLang(next) {
   if (!state) return;
   if (!els.settlementScreen.classList.contains("hidden")) {
     settleRound(true);
+    if (!els.chartLightbox.classList.contains("hidden")) paintLightboxChart();
     return;
   }
   if (!els.finalScreen.classList.contains("hidden")) {
@@ -652,6 +712,7 @@ function setLang(next) {
     renderOrderRows(readOrders());
     refreshDecisionControls(state.players[state.turn]);
   }
+  if (!els.chartLightbox.classList.contains("hidden")) paintLightboxChart();
 }
 
 function freshPlayer(name) { return { name, cash: STARTING_CASH, lots: [], predictions: [], decisions: [], duelPoints: 0, challengesLeft: MAX_CHALLENGES }; }
@@ -706,32 +767,32 @@ function renderPlayers() {
   els.playerBName.textContent = state.players[1].name;
 }
 
-function drawCandleChart(canvas, candles, reveal = false, future = []) {
+function drawCandleChart(canvas, candles, reveal = false, future = [], revealedCount = future.length) {
   const ctx = canvas.getContext("2d"); const dpr = window.devicePixelRatio || 1; const w = canvas.clientWidth || 960; const h = canvas.clientHeight || 370;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   ctx.clearRect(0, 0, w, h);
-  const visibleFuture = reveal ? future : [];
-  const all = [...candles, ...visibleFuture]; const min = Math.min(...all.map((candle) => candle.low)) * .985; const max = Math.max(...all.map((candle) => candle.high)) * 1.015;
+  const visibleFuture = reveal ? future.slice(0, revealedCount) : [];
+  const domainCandles = reveal ? [...candles, ...future] : candles; const min = Math.min(...domainCandles.map((candle) => candle.low)) * .985; const max = Math.max(...domainCandles.map((candle) => candle.high)) * 1.015;
   const pad = { left: 16, right: 16, top: 16, bottom: 23 }; const plotW = w - pad.left - pad.right; const plotH = h - pad.top - pad.bottom;
   const y = (value) => pad.top + ((max - value) / (max - min)) * plotH;
   const slot = plotW / (candles.length + future.length); const bodyW = Math.max(2, Math.min(11, slot * .58));
-  ctx.strokeStyle = "rgba(23, 61, 58, .14)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255, 255, 255, .14)"; ctx.lineWidth = 1;
   for (let index = 0; index < 4; index += 1) { const gridY = pad.top + (plotH / 3) * index; ctx.beginPath(); ctx.moveTo(pad.left, gridY); ctx.lineTo(w - pad.right, gridY); ctx.stroke(); }
   const drawCandle = (candle, index, muted = false) => {
-    const x = pad.left + slot * (index + .5); const rising = candle.close >= candle.open; const color = muted ? "rgba(113, 199, 158, .52)" : rising ? "#4fae84" : "#ed705c";
+    const x = pad.left + slot * (index + .5); const rising = candle.close >= candle.open; const color = muted ? "rgba(123, 47, 255, .5)" : rising ? "#00f5d4" : "#ff6b35";
     ctx.strokeStyle = color; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.moveTo(x, y(candle.high)); ctx.lineTo(x, y(candle.low)); ctx.stroke();
     const top = y(Math.max(candle.open, candle.close)); const height = Math.max(2, Math.abs(y(candle.open) - y(candle.close))); ctx.fillStyle = color; ctx.fillRect(x - bodyW / 2, top, bodyW, height);
   };
   candles.forEach((candle, index) => drawCandle(candle, index));
   if (reveal) visibleFuture.forEach((candle, index) => drawCandle(candle, candles.length + index));
   if (!reveal && future.length) {
-    const sealX = pad.left + slot * candles.length; ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(237,112,92,.72)"; ctx.beginPath(); ctx.moveTo(sealX, pad.top); ctx.lineTo(sealX, h - pad.bottom); ctx.stroke(); ctx.restore();
+    const sealX = pad.left + slot * candles.length; ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(255, 58, 242, .9)"; ctx.beginPath(); ctx.moveTo(sealX, pad.top); ctx.lineTo(sealX, h - pad.bottom); ctx.stroke(); ctx.restore();
   }
   const closes = candles.map((candle) => candle.close); const average = (size) => closes.map((_, index) => index < size - 1 ? null : closes.slice(index - size + 1, index + 1).reduce((sum, value) => sum + value, 0) / size);
-  [[average(5), "rgba(23, 61, 58, .64)"], [average(10), "rgba(217, 174, 83, .88)"]].forEach(([values, color]) => {
+  [[average(5), "rgba(255, 58, 242, .92)"], [average(10), "rgba(255, 230, 0, .95)"]].forEach(([values, color]) => {
     ctx.beginPath(); let started = false; values.forEach((value, index) => { if (value == null) return; const x = pad.left + slot * (index + .5); if (!started) { ctx.moveTo(x, y(value)); started = true; } else ctx.lineTo(x, y(value)); }); ctx.strokeStyle = color; ctx.lineWidth = 1.35; ctx.stroke();
   });
-  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
+  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace, monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
 }
 
 function drawLineChart(canvas, values, color, reveal = false, future = []) {
@@ -739,28 +800,27 @@ function drawLineChart(canvas, values, color, reveal = false, future = []) {
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   ctx.clearRect(0, 0, w, h);
   const all = [...values, ...future]; const min = Math.min(...all) * .98; const max = Math.max(...all) * 1.02; const pad = { left: 16, right: 16, top: 16, bottom: 23 }; const plotW = w - pad.left - pad.right; const plotH = h - pad.top - pad.bottom;
-  ctx.strokeStyle = "rgba(23, 61, 58, .14)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255, 255, 255, .14)"; ctx.lineWidth = 1;
   for (let i = 0; i < 4; i += 1) { const y = pad.top + (plotH / 3) * i; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke(); }
   const point = (value, index, length) => ({ x: pad.left + (plotW * index) / Math.max(length - 1, 1), y: pad.top + ((max - value) / (max - min)) * plotH });
   ctx.beginPath(); values.forEach((value, index) => { const p = point(value, index, values.length + future.length); index ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.fillStyle = color; const last = point(values.at(-1), values.length - 1, values.length + future.length); ctx.beginPath(); ctx.arc(last.x, last.y, 3.4, 0, Math.PI * 2); ctx.fill();
-  if (reveal && future.length) { ctx.beginPath(); future.forEach((value, index) => { const p = point(value, values.length + index, values.length + future.length); ctx.lineTo(p.x, p.y); }); ctx.strokeStyle = "#71c79e"; ctx.lineWidth = 2.4; ctx.stroke(); }
-  if (!reveal && future.length) { ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(w - pad.right, last.y); ctx.strokeStyle = "rgba(237,112,92,.72)"; ctx.stroke(); ctx.setLineDash([]); }
-  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
+  if (reveal && future.length) { ctx.beginPath(); future.forEach((value, index) => { const p = point(value, values.length + index, values.length + future.length); ctx.lineTo(p.x, p.y); }); ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 2.4; ctx.stroke(); }
+  if (!reveal && future.length) { ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(w - pad.right, last.y); ctx.strokeStyle = "rgba(255, 58, 242, .9)"; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace, monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
 }
 
 function drawBars(canvas, values, color) {
   const ctx = canvas.getContext("2d"); const dpr = window.devicePixelRatio || 1; const cssW = canvas.clientWidth || 660; const cssH = canvas.clientHeight || 235;
   if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) { canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   ctx.clearRect(0, 0, cssW, cssH); const max = Math.max(...values); const gap = 8; const barW = (cssW - gap * (values.length + 1)) / values.length;
-  values.forEach((value, index) => { const height = (value / max) * (cssH - 24); const x = gap + index * (barW + gap); const y = cssH - 16 - height; ctx.fillStyle = index > values.length - 4 ? color : "rgba(23,61,58,.18)"; ctx.fillRect(x, y, barW, height); });
-  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(t("volumeLabel"), 8, 11);
+  values.forEach((value, index) => { const height = (value / max) * (cssH - 24); const x = gap + index * (barW + gap); const y = cssH - 16 - height; ctx.fillStyle = index > values.length - 4 ? color : "rgba(255, 255, 255, .16)"; ctx.fillRect(x, y, barW, height); });
+  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace"; ctx.fillText(t("volumeLabel"), 8, 11);
 }
 
 function drawStrengthChart(canvas) {
   const values = [0.9, 1.2, .7, 1.42, 1.05, 1.34, 1.22];
-  drawLineChart(canvas, values, "#ed705c");
-  const ctx = canvas.getContext("2d"); const height = canvas.clientHeight || canvas.height; ctx.fillStyle = "rgba(23,61,58,.62)"; ctx.font = "10px ui-monospace"; ctx.fillText(t("strengthCaption"), 12, height - 7);
+  drawLineChart(canvas, values, "#ff3af2");
 }
 
 function renderScenario() {
@@ -803,21 +863,21 @@ function renderInvestigationState() {
 function advanceInvestigation() {
   state.investigationStep = Math.min(4, state.investigationStep + 1);
   renderScenario();
+  replayMotion(els.investigationControls, "board-enter", 360);
 }
 
 function showFullBoard() {
   state.investigationStep = 4;
   renderScenario();
+  animateBoardEntry();
 }
 
 function renderMarketBoard() {
   els.marketBoardList.innerHTML = STOCKS.map((stock) => {
     const path = marketPath(stock.id); const change = (path.at(-1) - path.at(-2)) / path.at(-2); const active = stock.id === state.focusStock; const target = stock.id === currentScenario().stock;
-    return `<button class="market-stock ${active ? "active" : ""}" data-stock-id="${stock.id}" type="button"><span class="market-stock-title"><i style="background:${stock.color}"></i>${tx(stock.name)}${target ? `<em>${t("caseTag")}</em>` : ""}</span><strong>${path.at(-1).toFixed(2)}</strong><small class="${change >= 0 ? "positive" : "negative"}">${percent(change)} · ${t("viewPath")}</small></button>`;
+    return `<button class="market-stock ${active ? "active" : ""}" data-stock-id="${stock.id}" type="button"><span class="market-stock-title"><i style="background:${stock.color}"></i><span>${tx(stock.name)}</span>${target ? `<em>${t("caseTag")}</em>` : ""}</span><strong>${path.at(-1).toFixed(2)}</strong><small class="${change >= 0 ? "positive" : "negative"}">${percent(change)} · ${t("viewPath")}</small></button>`;
   }).join("");
 }
-
-function futurePrices(stockId) { return scaledCandles(stockId, revealedCandles(stockId)).map((candle) => candle.close); }
 
 function updateActionCopy() {
   if (state.mode === "ai" && state.turn === 1) {
@@ -837,6 +897,10 @@ function openTurn() {
   if (state.mode === "ai" && state.turn === 1) { recordAiDecision(); return; }
   const playerIndex = state.turn; const player = state.players[playerIndex];
   els.turnScreen.classList.remove("hidden");
+  replayMotion(els.turnScreen, "stage-open", 420);
+  els.decisionForm.classList.remove("is-sealed");
+  els.lockDecision.classList.remove("sealed");
+  els.lockDecision.textContent = t("lockDecision");
   els.turnBadge.textContent = playerIndex === 0 ? "A" : "B";
   els.turnOverline.textContent = t("sealChoice", { letter: playerIndex === 0 ? "A" : "B" });
   const draft = state.drafts[playerIndex];
@@ -868,7 +932,10 @@ function returnToBoard() {
 function ownedUnits(player, stockId) { return player.lots.filter((lot) => lot.stock === stockId).reduce((sum, lot) => sum + lot.units, 0); }
 
 function orderOptions(selectedStock) {
-  return STOCKS.map((stock) => `<option value="${stock.id}" ${stock.id === selectedStock ? "selected" : ""}>${stock.code} · ${tx(stock.name)}</option>`).join("");
+  return STOCKS.map((stock) => {
+    const label = `${stock.code} · ${tx(stock.name)}`;
+    return `<option value="${stock.id}" title="${label}" ${stock.id === selectedStock ? "selected" : ""}>${label}</option>`;
+  }).join("");
 }
 
 function renderOrderRows(orders = []) {
@@ -884,6 +951,52 @@ function renderOrderRows(orders = []) {
   els.addOrder.textContent = t("addOrder");
   els.addOrder.disabled = orders.length >= MAX_ORDERS;
   els.orderHelper.textContent = t("tradeBasketHelp", { max: MAX_ORDERS });
+}
+
+let chartLightboxMode = "board";
+let chartLightboxLastFocus = null;
+
+function paintLightboxChart() {
+  if (!state || !els.chartLightboxCanvas) return;
+  if (chartLightboxMode === "reveal") {
+    const targetStock = stockById(currentScenario().stock);
+    const { history, future } = settlementChartData();
+    const count = settlementRevealCount || future.length;
+    drawCandleChart(els.chartLightboxCanvas, history, true, future, count);
+    els.chartLightboxKicker.textContent = t("settlementLabel");
+    els.chartLightboxTitle.textContent = t("chartLightboxTitle", { code: targetStock.code, name: tx(targetStock.name) });
+    els.chartLightboxNote.textContent = t("marketDataNote");
+    return;
+  }
+  const stock = stockById(state.focusStock);
+  drawCandleChart(
+    els.chartLightboxCanvas,
+    scaledCandles(stock.id, historicalCandles(stock.id)),
+    false,
+    scaledCandles(stock.id, revealedCandles(stock.id)),
+  );
+  els.chartLightboxKicker.textContent = t("chartLightboxKicker");
+  els.chartLightboxTitle.textContent = t("chartLightboxTitle", { code: stock.code, name: tx(stock.name) });
+  els.chartLightboxNote.textContent = t("marketDataNote");
+}
+
+function openChartLightbox(mode = "board") {
+  if (!state || !els.chartLightbox) return;
+  chartLightboxMode = mode;
+  chartLightboxLastFocus = document.activeElement;
+  els.chartLightbox.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  paintLightboxChart();
+  window.requestAnimationFrame(() => els.chartLightboxClose?.focus());
+}
+
+function closeChartLightbox() {
+  if (!els.chartLightbox || els.chartLightbox.classList.contains("hidden")) return;
+  els.chartLightbox.classList.add("hidden");
+  document.body.style.overflow = "";
+  if (chartLightboxLastFocus && typeof chartLightboxLastFocus.focus === "function") {
+    chartLightboxLastFocus.focus();
+  }
 }
 
 function readOrders() {
@@ -943,8 +1056,16 @@ function recordDecision(event) {
   if (ordersError(player, orders)) { refreshDecisionControls(player); return; }
   state.decisions[state.turn] = { forecast: form.get("forecast"), orders, challenge: form.get("duel") === "challenge" };
   delete state.drafts[state.turn];
-  els.turnScreen.classList.add("hidden");
-  if (state.turn === 0) { state.turn = 1; updateActionCopy(); } else { settleRound(); }
+  els.lockDecision.textContent = t("sealedDecision");
+  els.lockDecision.disabled = true;
+  els.lockDecision.classList.add("sealed");
+  els.decisionForm.classList.add("is-sealed");
+  window.setTimeout(() => {
+    els.turnScreen.classList.add("hidden");
+    els.lockDecision.classList.remove("sealed");
+    els.decisionForm.classList.remove("is-sealed");
+    if (state.turn === 0) { state.turn = 1; updateActionCopy(); } else { settleRound(); }
+  }, prefersReducedMotion() ? 0 : 420);
 }
 
 function momentumForecast() {
@@ -996,9 +1117,57 @@ function resolveDuel(actual) {
   return { active: true, winnerIndex, summary: t("duelWinner", { letter: winnerIndex === 0 ? "A" : "B" }) };
 }
 
+function settlementChartData() {
+  const targetStock = stockById(currentScenario().stock);
+  const settlementAnchor = state._lastSettlementPrices?.[targetStock.id] ?? state.prices[targetStock.id];
+  return {
+    history: scaledCandles(targetStock.id, historicalCandles(targetStock.id), settlementAnchor),
+    future: scaledCandles(targetStock.id, revealedCandles(targetStock.id), settlementAnchor),
+  };
+}
+
+function drawSettlementChart(revealedCount) {
+  settlementRevealCount = revealedCount;
+  const { history, future } = settlementChartData();
+  drawCandleChart(els.revealChart, history, true, future, revealedCount);
+  if (!els.chartLightbox.classList.contains("hidden") && chartLightboxMode === "reveal") paintLightboxChart();
+}
+
+function stopSettlementReveal() {
+  if (settlementRevealTimer) window.clearTimeout(settlementRevealTimer);
+  settlementRevealTimer = null;
+  els.skipReveal.hidden = true;
+  els.revealChart.parentElement?.classList.remove("is-sequencing");
+}
+
+function showAllSettlementMoves() {
+  stopSettlementReveal();
+  drawSettlementChart(settlementChartData().future.length);
+}
+
+function startSettlementReveal() {
+  stopSettlementReveal();
+  const total = settlementChartData().future.length;
+  if (prefersReducedMotion()) { drawSettlementChart(total); return; }
+  let revealedCount = 0;
+  els.skipReveal.textContent = t("showAllMoves");
+  els.skipReveal.hidden = false;
+  els.revealChart.parentElement?.classList.add("is-sequencing");
+  drawSettlementChart(revealedCount);
+  const revealNext = () => {
+    revealedCount += 1;
+    drawSettlementChart(revealedCount);
+    if (revealedCount < total) {
+      settlementRevealTimer = window.setTimeout(revealNext, 200);
+    } else {
+      stopSettlementReveal();
+    }
+  };
+  settlementRevealTimer = window.setTimeout(revealNext, 200);
+}
+
 function settleRound(refreshOnly = false) {
   const scenario = currentScenario(); const targetStock = stockById(scenario.stock); const actual = outcomeLabel(scenario.outcome);
-  const revealPath = marketPath(targetStock.id); const revealFuture = futurePrices(targetStock.id, scenario);
 
   if (!refreshOnly) {
     state._lastSettlementPrices = { ...state.prices };
@@ -1020,8 +1189,7 @@ function settleRound(refreshOnly = false) {
   els.settlementTitle.textContent = t("revealedTitle", { name: tx(targetStock.name) });
   els.actualOutcome.textContent = `${forecastLabel(actual)} ${percent(scenario.outcome)}`;
   els.actualOutcome.className = `outcome-badge ${scenario.outcome >= 0 ? "positive" : "negative"}`;
-  const settlementAnchor = state._lastSettlementPrices?.[targetStock.id] ?? state.prices[targetStock.id];
-  drawCandleChart(els.revealChart, scaledCandles(targetStock.id, historicalCandles(targetStock.id), settlementAnchor), true, scaledCandles(targetStock.id, revealedCandles(targetStock.id), settlementAnchor));
+  startSettlementReveal();
   els.settlementComparison.innerHTML = `${state.players.map((player, index) => {
     const decision = player.decisions.at(-1);
     const tradeLabel = decision.orders.length
@@ -1039,9 +1207,10 @@ function finalScore(player) {
 }
 
 function nextRound() {
+  stopSettlementReveal();
   els.settlementScreen.classList.add("hidden");
   if (state.round === state.pack.scenarios.length - 1) { showFinal(); return; }
-  state.round += 1; state.turn = 0; state.decisions = {}; state.drafts = {}; state._lastDuel = null; state.investigationStep = 0; state.focusStock = currentScenario().stock; renderScenario();
+  state.round += 1; state.turn = 0; state.decisions = {}; state.drafts = {}; state._lastDuel = null; state.investigationStep = 0; state.focusStock = currentScenario().stock; renderScenario(); animateBoardEntry();
 }
 
 function showFinal(refreshOnly = false) {
@@ -1110,10 +1279,12 @@ function showLobby() {
 
 function startGame(options) {
   state = initialState(options);
+  stopSettlementReveal();
   els.finalScreen.classList.add("hidden");
   els.settlementScreen.classList.add("hidden");
   els.lobbyScreen.classList.add("hidden");
   renderScenario();
+  animateBoardEntry();
 }
 
 function beginFromLobby(event) {
@@ -1151,6 +1322,7 @@ els.decisionForm.addEventListener("submit", recordDecision);
 els.backToBoard.addEventListener("click", returnToBoard);
 els.advanceInvestigation.addEventListener("click", advanceInvestigation);
 els.reviewFullBoard.addEventListener("click", showFullBoard);
+els.skipReveal.addEventListener("click", showAllSettlementMoves);
 els.nextRound.addEventListener("click", nextRound);
 els.restartGame.addEventListener("click", () => startGame({
   playerA: state.players[0].name,
@@ -1168,10 +1340,32 @@ els.marketBoardList.addEventListener("click", (event) => {
   if (!card) return;
   state.focusStock = card.dataset.stockId;
   renderScenario();
+  animateStockSwap();
 });
 window.addEventListener("resize", () => {
+  if (!els.chartLightbox.classList.contains("hidden")) paintLightboxChart();
   if (!state || !els.settlementScreen.classList.contains("hidden")) return;
   renderScenario();
+});
+els.expandPriceChart?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  openChartLightbox("board");
+});
+els.priceChart?.addEventListener("click", () => openChartLightbox("board"));
+els.expandRevealChart?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  openChartLightbox("reveal");
+});
+els.revealChart?.addEventListener("click", () => {
+  if (els.settlementScreen.classList.contains("hidden")) return;
+  openChartLightbox("reveal");
+});
+els.chartLightboxClose?.addEventListener("click", closeChartLightbox);
+els.chartLightbox?.addEventListener("click", (event) => {
+  if (event.target === els.chartLightbox) closeChartLightbox();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeChartLightbox();
 });
 document.querySelectorAll(".lang-btn").forEach((btn) => {
   btn.addEventListener("click", () => setLang(btn.dataset.lang));

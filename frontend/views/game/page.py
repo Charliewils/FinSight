@@ -10,6 +10,7 @@ import streamlit.components.v1 as components
 from frontend.api_client import DETECTIVE_URL
 from frontend.ui import page_header
 
+
 def _api_reachable(timeout_s: float = 1.2) -> bool:
     try:
         with urllib.request.urlopen(DETECTIVE_URL, timeout=timeout_s) as resp:
