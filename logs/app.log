@@ -1,0 +1,44 @@
+2026-07-24 11:23:16,318 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 11:23:16,318 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 11:23:16,319 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-24 11:23:16,319 INFO apscheduler.scheduler: Added job "daily_alpha_job" to job store "default"
+2026-07-24 11:23:16,319 INFO apscheduler.scheduler: Scheduler started
+2026-07-24 11:23:16,320 INFO backend.main: APScheduler 已启动（风险 15:30 / Alpha 16:00）
+2026-07-24 11:23:38,445 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 14:59:33,388 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 14:59:33,389 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 14:59:33,390 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-24 14:59:33,390 INFO apscheduler.scheduler: Added job "daily_alpha_job" to job store "default"
+2026-07-24 14:59:33,390 INFO apscheduler.scheduler: Scheduler started
+2026-07-24 14:59:33,391 INFO backend.main: APScheduler 已启动（风险 15:30 / Alpha 16:00）
+2026-07-24 14:59:53,346 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:05:37,753 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:05:37,753 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:05:37,754 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-24 15:05:37,754 INFO apscheduler.scheduler: Added job "daily_alpha_job" to job store "default"
+2026-07-24 15:05:37,754 INFO apscheduler.scheduler: Scheduler started
+2026-07-24 15:05:37,756 INFO backend.main: APScheduler 已启动（风险 15:30 / Alpha 16:00）
+2026-07-24 15:05:37,757 INFO apscheduler.scheduler: Scheduler has been shut down
+2026-07-24 15:15:06,975 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:15:06,975 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:15:06,976 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-24 15:15:06,976 INFO apscheduler.scheduler: Added job "daily_alpha_job" to job store "default"
+2026-07-24 15:15:06,976 INFO apscheduler.scheduler: Scheduler started
+2026-07-24 15:15:06,977 INFO backend.main: APScheduler 已启动（风险 15:30 / Alpha 16:00）
+2026-07-24 15:15:14,864 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:30:00,013 INFO apscheduler.executors.default: Running job "_daily_risk_job (trigger: cron[day_of_week='mon-fri', hour='15', minute='30'], next run at: 2026-07-24 15:30:00 CST)" (scheduled at 2026-07-24 15:30:00+08:00)
+2026-07-24 15:30:00,014 INFO backend.main: 日终风险计算任务开始
+2026-07-24 15:30:00,617 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:30:00,618 INFO backend.main: 日终风险计算完成: as_of=2026-07-22 告警=0
+2026-07-24 15:30:00,618 INFO apscheduler.executors.default: Job "_daily_risk_job (trigger: cron[day_of_week='mon-fri', hour='15', minute='30'], next run at: 2026-07-27 15:30:00 CST)" executed successfully
+2026-07-24 15:38:47,748 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:39:42,371 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:43:30,134 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:43:46,233 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
+2026-07-24 15:44:26,333 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:44:26,333 INFO apscheduler.scheduler: Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-07-24 15:44:26,334 INFO apscheduler.scheduler: Added job "_daily_risk_job" to job store "default"
+2026-07-24 15:44:26,334 INFO apscheduler.scheduler: Added job "daily_alpha_job" to job store "default"
+2026-07-24 15:44:26,334 INFO apscheduler.scheduler: Scheduler started
+2026-07-24 15:44:26,335 INFO backend.main: APScheduler 已启动（风险 15:30 / Alpha 16:00）
+2026-07-24 15:44:46,353 INFO backend.panel.risk.report: 风险报告已落库: date=2026-07-22 alerts=0
