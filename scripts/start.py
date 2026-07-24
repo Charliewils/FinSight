@@ -2,7 +2,9 @@
 """一键本地演示：FastAPI :8000 + Streamlit :8600。
 
 用法（仓库根目录）:
-    python scripts/start.py
+    .venv/bin/python scripts/start.py
+    # 或直接：
+    python scripts/start.py   # 若存在 .venv 会自动切到虚拟环境
 """
 from __future__ import annotations
 
@@ -22,6 +24,23 @@ UI_PORT = int(os.environ.get("UI_PORT", "8600"))
 API_BASE = f"http://{API_HOST}:{API_PORT}"
 UI_URL = f"http://{API_HOST}:{UI_PORT}"
 DETECTIVE_URL = f"{API_BASE}/static/market_detective/"
+
+
+def _prefer_venv_python() -> None:
+    """若当前不在项目 .venv 内，自动用 .venv/bin/python 重新执行本脚本。"""
+    venv_python = ROOT / ".venv" / "bin" / "python"
+    if not venv_python.is_file():
+        return
+    try:
+        in_venv = Path(sys.prefix).resolve() == (ROOT / ".venv").resolve()
+    except Exception:
+        in_venv = False
+    if in_venv:
+        return
+    if Path(sys.executable).resolve() == venv_python.resolve():
+        return
+    print(f"→ 检测到系统 Python，切换到虚拟环境: {venv_python}")
+    os.execv(str(venv_python), [str(venv_python), str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
 def _spawn(cmd: list[str], *, name: str) -> subprocess.Popen:
@@ -50,8 +69,9 @@ def _wait_http(url: str, timeout_s: float = 45.0) -> bool:
 
 
 def main() -> int:
+    _prefer_venv_python()
     if not (ROOT / "backend" / "main.py").exists():
-        print("请在 FinSight 仓库根目录运行：python scripts/start.py", file=sys.stderr)
+        print("请在 FinSight 仓库根目录运行：.venv/bin/python scripts/start.py", file=sys.stderr)
         return 1
 
     py = sys.executable

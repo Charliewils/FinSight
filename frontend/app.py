@@ -7,8 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import streamlit as st
 
 from frontend.ui import apply_theme
+from frontend.ui.desk_pet import render_desk_pet
 from frontend.ui.nav import side_nav
-from frontend.views.panel import daily_picks, model_compare, risk_management, stubs
+from frontend.views.panel import ai_chat, daily_picks, model_compare, risk_management, stubs
 
 st.set_page_config(
     page_title="FinSight Research",
@@ -26,6 +27,7 @@ PANEL_PAGES = {
     "daily_alpha": daily_picks.render,
     "model_compare": model_compare.render,
     "risk_management": None,
+    "ai_analyst": ai_chat.render,
 }
 
 PAGE_LABELS = {
@@ -33,6 +35,7 @@ PAGE_LABELS = {
     "daily_alpha": "每日 Alpha 推荐",
     "model_compare": "模型对比",
     "risk_management": "组合风险管理",
+    "ai_analyst": "Anya助手",
 }
 
 
@@ -89,3 +92,6 @@ with page_host.container():
         risk_management.render()
     else:
         PANEL_PAGES[page_name]()
+
+# 全局桌宠：任意页面可点开投研助手
+render_desk_pet()

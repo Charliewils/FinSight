@@ -38,6 +38,9 @@ def main():
     p = argparse.ArgumentParser(description="StockMixer (AAAI-24) 沪深300 多 seed 复现")
     p.add_argument("--pool", default="csi300", choices=["csi300", "csi500", "csi800"])
     p.add_argument("--max-stocks", type=int, default=None, help="调试用：限制股票数量")
+    p.add_argument("--train-years", type=float, default=3.0,
+                  help="训练历史长度（年）。val/test 仍固定为近 6+6 月，只有 train_start 往前推；"
+                       "例如 --train-years 5 可与默认 3 年公平对比同一段验证/测试")
     p.add_argument("--lookback", type=int, default=16, help="滑动窗口长度 T")
     p.add_argument("--label-horizon", type=int, default=5,
                   help="预测目标前瞻天数（默认5，与当前最佳结果对齐；1日噪声过大不推荐）")
@@ -84,6 +87,7 @@ def main():
     cfg = StockMixerConfig(
         pool=args.pool,
         max_stocks=args.max_stocks,
+        train_years=args.train_years,
         lookback=args.lookback,
         label_horizon=args.label_horizon,
         epochs=args.epochs,

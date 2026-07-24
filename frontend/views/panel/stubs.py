@@ -107,27 +107,7 @@ def model_registry():
 
 
 def ai_analyst():
-    page_header(
-        tr("AI 分析师", "AI Analyst"),
-        tr("用自然语言追问推荐、风险与持仓逻辑。",
-           "Ask follow-up questions about recommendations, risk, and portfolio logic."),
-        eyebrow="Panel · AI Desk",
-        icon="bot",
-        status="CHAT",
-    )
-    _stub_banner()
-    if "chat_history" not in st.session_state:
-        st.session_state.chat_history = []
-    for role, msg in st.session_state.chat_history:
-        st.chat_message(role).write(msg)
-    if question := st.chat_input(tr("例如：为什么今天推荐贵州茅台？",
-                                    "For example: Why is Kweichow Moutai recommended today?")):
-        st.session_state.chat_history.append(("user", question))
-        st.chat_message("user").write(question)
-        try:
-            res = post("/ai/chat", json={"question": question})
-            answer = res["answer"]
-        except Exception as exc:
-            answer = tr(f"后端未启动或接口异常：{exc}", f"Backend unavailable: {exc}")
-        st.session_state.chat_history.append(("assistant", answer))
-        st.chat_message("assistant").write(answer)
+    """兼容旧入口：转发到完整投研助手页。"""
+    from frontend.views.panel.ai_chat import render
+
+    render()

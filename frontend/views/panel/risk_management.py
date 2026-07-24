@@ -18,6 +18,8 @@ from frontend.ui import (
     show_plotly,
     ticker_bar,
 )
+from frontend.ui.agent_context import set_agent_context
+from frontend.ui.pet_signals import notify_pet
 from frontend.ui.components import PLOTLY_COLORS
 
 COV_METHOD_LABELS = {
@@ -1164,6 +1166,53 @@ def _render_report_body(report: dict) -> None:
         report["data_source"], tr("模拟数据（真实数据源均不可用）",
                                   "Simulated data (live sources unavailable)"))
     real_weight = report.get("data_quality", {}).get("real_data_weight", 1.0)
+
+    holdings = report.get("holdings") or []
+    top_risk = sorted(
+        holdings,
+        key=lambda h: float(h.get("shapley_share") or 0),
+        reverse=True,
+    )[:5]
+    set_agent_context({
+        "page": "risk_management",
+        "as_of": report.get("as_of"),
+        "n_holdings": len(holdings),
+        "nav": (report.get("account") or {}).get("nav"),
+        "var95": ((report.get("primary_risk_estimate") or {}).get("95") or {}).get("var"),
+        "max_drawdown": (report.get("summary") or {}).get("max_drawdown"),
+        "focus_symbol": (top_risk[0].get("ts_code") if top_risk else None),
+        "holdings": [
+            {
+                "ts_code": h.get("ts_code"),
+                "name": h.get("name"),
+                "account_weight": h.get("account_weight"),
+                "shapley_share": h.get("shapley_share"),
+            }
+            for h in holdings[:12]
+        ],
+        "top_risk_contributors": [
+            {
+                "ts_code": h.get("ts_code"),
+                "name": h.get("name"),
+                "shapley_share": h.get("shapley_share"),
+            }
+            for h in top_risk
+        ],
+    })
+
+    _alert_notify_key = f"_fs_pet_risk_notified::{report.get('as_of')}"
+    alerts = report.get("alerts") or []
+    risk_level = (report.get("risk_assessment") or {}).get("level")
+    if alerts and risk_level in {"high", "very_high"} and not st.session_state.get(_alert_notify_key):
+        st.session_state[_alert_notify_key] = True
+        notify_pet(
+            tr(
+                f"你的组合风险偏高（{risk_level}），有 {len(alerts)} 条告警，要我帮你看看吗？",
+                f"Portfolio risk is {risk_level} with {len(alerts)} alert(s) — want a quick look?",
+            ),
+            mood="surprised",
+        )
+
     ticker_bar([
         (tr("数据截止", "AS OF"), report["as_of"]),
         (tr("行情", "SOURCE"), source_label),

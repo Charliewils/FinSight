@@ -9,6 +9,7 @@ import streamlit as st
 from frontend.api_client import get
 from frontend.i18n import tr
 from frontend.ui import alert_row, empty_state, page_header
+from frontend.ui.agent_context import set_agent_context
 from frontend.ui.icons import lucide
 
 _BACKEND_LABELS = {
@@ -430,6 +431,36 @@ def render():
     display_widths = _strength_widths([float(v) for v in display["alpha_score"].tolist()])
     display["bar_width"] = display_widths
     display["lead_score"] = [_strength_index(w) for w in display_widths]
+
+    top_records = display.head(5).to_dict("records")
+    focus_symbol = None
+    # 若搜索框只有唯一匹配，当作当前焦点股票
+    q = str(st.session_state.get("dp_stock_search") or "").strip()
+    if q:
+        hits = _match_stocks(pool, q)
+        if len(hits) == 1:
+            focus_symbol = str(hits.iloc[0]["ts_code"])
+    if not focus_symbol and top_records:
+        focus_symbol = str(top_records[0].get("ts_code") or "")
+
+    set_agent_context({
+        "page": "daily_alpha",
+        "as_of": data.get("date"),
+        "model_id": selected or data.get("model_id"),
+        "backend": data.get("backend"),
+        "n_universe": n_universe,
+        "focus_symbol": focus_symbol,
+        "top_picks": [
+            {
+                "rank": int(r.get("rank") or i + 1),
+                "ts_code": r.get("ts_code"),
+                "name": r.get("name"),
+                "alpha_score": float(r.get("alpha_score") or 0),
+                "confidence": float(r.get("confidence") or 0),
+            }
+            for i, r in enumerate(top_records)
+        ],
+    })
 
     _render_search(pool, display_k=display_k, n_universe=n_universe)
     _legend()

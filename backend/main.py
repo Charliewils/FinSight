@@ -17,6 +17,7 @@ from backend.panel.router import router as panel_router
 from backend.panel.predict.jobs import daily_alpha_job
 
 _DETECTIVE_STATIC = PROJECT_ROOT / "frontend" / "static" / "market_detective"
+_DESK_PET_STATIC = PROJECT_ROOT / "frontend" / "static" / "desk_pet"
 
 
 def _setup_logging() -> None:
@@ -69,4 +70,11 @@ if _DETECTIVE_STATIC.is_dir():
         "/static/market_detective",
         StaticFiles(directory=str(_DETECTIVE_STATIC), html=True),
         name="market_detective",
+    )
+
+if _DESK_PET_STATIC.is_dir():
+    app.mount(
+        "/static/desk_pet",
+        StaticFiles(directory=str(_DESK_PET_STATIC)),
+        name="desk_pet",
     )

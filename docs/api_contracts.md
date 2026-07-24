@@ -18,7 +18,8 @@
 | GET     | `/models/train/status`     | 训练进度                      |
 | GET     | `/market/overview`         | 指数、行业涨跌、市场宽度与实时新闻 |
 | POST    | `/simulator/backtest`      | 策略回测（桩）                   |
-| POST    | `/ai/chat`                 | AI 分析师（桩）                   |
+| POST    | `/ai/chat`                 | 投研 Agent（先工具后回答；可带 page_context；返回 cards） |
+| POST    | `/ai/chat/stream`          | 同上，SSE：thinking / tool_* / token / done |
 
 
 ## game

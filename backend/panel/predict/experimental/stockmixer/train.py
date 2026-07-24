@@ -67,6 +67,13 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def _train_years_tag(train_years: float) -> str:
+    """报告/权重文件名标签，例如 3 -> ty3，4.5 -> ty4p5。"""
+    if abs(train_years - round(train_years)) < 1e-9:
+        return f"ty{int(round(train_years))}"
+    return "ty" + str(train_years).replace(".", "p")
+
+
 # ============================================================
 # 训练 / 验证 / 测试一个 epoch
 # ============================================================
@@ -303,17 +310,33 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
     logger.info("=== [4/4] 测试集评估结果 ===")
     print(format_metrics("StockMixer 测试集（沪深300）", result["test_metrics"]))
 
-    ckpt_path = EXPERIMENTAL_DIR / "stockmixer_best.pt"
-    torch.save({"model_state": result["model"].state_dict(), "codes": data.codes,
+    ty_tag = _train_years_tag(cfg.train_years)
+    bounds = data.date_bounds
+    date_bounds = {
+        "train": [str(bounds[0].date()), str(bounds[1].date())],
+        "val": [str(bounds[2].date()), str(bounds[3].date())],
+        "test": [str(bounds[4].date()), str(bounds[5].date())],
+    }
+    ckpt_path = EXPERIMENTAL_DIR / f"stockmixer_{ty_tag}.pt"
+    payload = {"model_state": result["model"].state_dict(), "codes": data.codes,
                "feature_names": data.feature_names, "cfg": cfg.__dict__,
                # 上线到生产 /alpha 推理时，最新窗口的 z-score 标准化必须复用训练集统计量
                # （见 stockmixer_infer.py），否则推理时特征分布和训练时不一致。
-               "mean": data.mean, "std": data.std}, ckpt_path)
-    logger.info("模型权重已保存: %s", ckpt_path)
+               "mean": data.mean, "std": data.std}
+    torch.save(payload, ckpt_path)
+    # 默认 3 年仍写兼容路径，避免 deploy --skip-training 找不到旧文件名
+    if abs(cfg.train_years - 3.0) < 1e-9:
+        compat = EXPERIMENTAL_DIR / "stockmixer_best.pt"
+        torch.save(payload, compat)
+        logger.info("模型权重已保存: %s（兼容副本 %s）", ckpt_path, compat)
+    else:
+        logger.info("模型权重已保存: %s", ckpt_path)
 
     report = {
         "model_type": "StockMixer",
         "pool": cfg.pool,
+        "train_years": cfg.train_years,
+        "date_bounds": date_bounds,
         "n_stocks": data.n_stocks,
         "n_features": data.n_features,
         "lookback": data.lookback,
@@ -333,8 +356,9 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
         "test_metrics": result["test_metrics"],
         "device": str(device),
         "n_params": result["n_params"],
+        "ckpt_path": str(ckpt_path),
     }
-    save_report("stockmixer", report)
+    save_report(f"stockmixer_{ty_tag}", report)
     return report
 
 
@@ -400,23 +424,41 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         summary["RankIC"]["mean"], summary["RankIC"]["max"],
     )
 
-    ckpt_path = EXPERIMENTAL_DIR / "stockmixer_multiseed_best.pt"
-    torch.save({
+    ty_tag = _train_years_tag(cfg.train_years)
+    bounds = data.date_bounds
+    date_bounds = {
+        "train": [str(bounds[0].date()), str(bounds[1].date())],
+        "val": [str(bounds[2].date()), str(bounds[3].date())],
+        "test": [str(bounds[4].date()), str(bounds[5].date())],
+    }
+    ckpt_path = EXPERIMENTAL_DIR / f"stockmixer_multiseed_{ty_tag}.pt"
+    payload = {
         "model_states": per_seed_states, "seeds": list(seeds),
         "codes": data.codes, "feature_names": data.feature_names, "cfg": cfg.__dict__,
         "mean": data.mean, "std": data.std,
-    }, ckpt_path)
-    logger.info("%d-seed 集成权重已保存: %s", len(seeds), ckpt_path)
+    }
+    torch.save(payload, ckpt_path)
+    if abs(cfg.train_years - 3.0) < 1e-9:
+        compat = EXPERIMENTAL_DIR / "stockmixer_multiseed_best.pt"
+        torch.save(payload, compat)
+        logger.info("%d-seed 集成权重已保存: %s（兼容副本 %s）", len(seeds), ckpt_path, compat)
+    else:
+        logger.info("%d-seed 集成权重已保存: %s", len(seeds), ckpt_path)
 
     report = {
         "model_type": "StockMixer-MultiSeed",
         "pool": cfg.pool,
+        "train_years": cfg.train_years,
+        "date_bounds": date_bounds,
         "n_stocks": data.n_stocks,
         "n_features": data.n_features,
         "lookback": data.lookback,
         "label_horizon": cfg.label_horizon,
         "rank_loss_weight": cfg.rank_loss_weight,
         "cross_sectional_norm": cfg.cross_sectional_norm,
+        "n_train": len(data.train_idx),
+        "n_val": len(data.val_idx),
+        "n_test": len(data.test_idx),
         "seeds": list(seeds),
         "per_seed_metrics": per_seed_metrics,
         "summary": summary,
@@ -424,7 +466,7 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         "device": str(device),
         "ckpt_path": str(ckpt_path),
     }
-    save_report("stockmixer_multiseed", report)
+    save_report(f"stockmixer_multiseed_{ty_tag}", report)
     return report
 
 

@@ -19,6 +19,7 @@ from frontend.ui import (
     show_plotly,
     ticker_bar,
 )
+from frontend.ui.agent_context import set_agent_context
 MODEL_COLORS = {
     "lgbm": "#0F766E",
     "xgboost": "#B45309",
@@ -462,6 +463,31 @@ def render() -> None:
         label_visibility="collapsed",
         width="content",
     ) or "rank_icir"
+
+    ranked = sorted(
+        models,
+        key=lambda m: (_metric_value(m, metric_key) is not None, _metric_value(m, metric_key) or float("-inf")),
+        reverse=True,
+    )
+    leader = ranked[0] if ranked else {}
+    set_agent_context({
+        "page": "model_compare",
+        "as_of": data.get("saved_at") or fairness.get("test_end"),
+        "primary_metric": metric_key,
+        "leader_key": leader.get("key"),
+        "leader_label": leader.get("label") or leader.get("key"),
+        "models": [
+            {
+                "key": m.get("key"),
+                "label": m.get("label"),
+                "rank_icir": _metric_value(m, "rank_icir"),
+                "icir": _metric_value(m, "icir"),
+                "rank_ic": _metric_value(m, "rank_ic"),
+            }
+            for m in models
+        ],
+    })
+
     st.caption(tr(
         "默认 RankICIR：排序相关 × 时间稳定性。可切换查看其他头条指标。",
         "Default RankICIR: ranking skill × temporal stability.",

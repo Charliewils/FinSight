@@ -261,3 +261,65 @@ def saved_models_latest_prediction_status():
     from backend.panel.inference.service import live_prediction_status
 
     return live_prediction_status()
+
+
+# ---------------------------------------------------------------------------
+# AI 投研助手（工具调用 Agent）
+# ---------------------------------------------------------------------------
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    history: list[ChatMessage] | None = None
+    page_context: dict | None = None
+    # chat=deepseek-chat（快） / reasoner=deepseek-reasoner（慢、更强推理）
+    llm_profile: str | None = Field(default=None, description="chat | reasoner")
+
+
+@router.post("/ai/chat")
+def ai_chat(req: ChatRequest):
+    """终端小猫：先工具后回答；可带页面上下文与结构化卡片。"""
+    from backend.panel.agent import chat as agent_chat
+
+    history = [m.model_dump() for m in (req.history or [])]
+    try:
+        return agent_chat(
+            req.question,
+            history=history,
+            page_context=req.page_context,
+            llm_profile=req.llm_profile,
+        )
+    except Exception as exc:
+        logger.exception("AI chat failed")
+        raise HTTPException(500, str(exc)) from exc
+
+
+@router.post("/ai/chat/stream")
+def ai_chat_stream(req: ChatRequest):
+    """SSE 流：thinking / tool_start / tool_done / token / done。"""
+    import json as _json
+
+    from fastapi.responses import StreamingResponse
+
+    from backend.panel.agent.service import chat_events
+
+    history = [m.model_dump() for m in (req.history or [])]
+
+    def _gen():
+        try:
+            for event in chat_events(
+                req.question,
+                history=history,
+                page_context=req.page_context,
+                llm_profile=req.llm_profile,
+            ):
+                yield f"data: {_json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception as exc:
+            logger.exception("AI chat stream failed")
+            yield f"data: {_json.dumps({'event': 'error', 'error': str(exc)}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_gen(), media_type="text/event-stream")

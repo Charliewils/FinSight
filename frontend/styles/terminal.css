@@ -2596,3 +2596,102 @@ div[data-testid="stTextInput"]:has(input[aria-label="Search stock"]) {
   .dp-find h2 { font-size: 19px !important; }
   .dp-find__card { grid-template-columns: 1fr; gap: 8px; }
 }
+
+/* ---- Terminal Kitty desk pet trigger (fallback hit area) ---- */
+.fs-kitty-quick-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin: 0 0 6px;
+}
+
+/* ---- Chat cards / tool tags ---- */
+.fs-chat-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.fs-chat-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.18);
+}
+.fs-chat-cards {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.fs-chat-card {
+  border: 1px solid var(--fs-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: var(--fs-shadow);
+}
+.fs-chat-card h4 {
+  margin: 4px 0 6px;
+  font-size: 14px;
+  color: var(--fs-ink);
+  line-height: 1.35;
+}
+.fs-chat-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fs-mute);
+  line-height: 1.45;
+}
+.fs-chat-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--fs-dim);
+}
+.fs-chat-card__plain {
+  margin-top: 8px !important;
+  color: var(--fs-ink) !important;
+  font-size: 13.5px !important;
+}
+.fs-chat-card__one {
+  margin-top: 6px !important;
+}
+.fs-chat-card__tip {
+  margin-top: 6px !important;
+}
+.fs-chat-card__link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--fs-primary);
+  text-decoration: none;
+}
+.fs-chat-pill {
+  display: inline-flex;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-weight: 600;
+}
+.fs-chat-pill--company_announcement {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+.fs-chat-pill--media_report {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+.fs-chat-pill--market_rumor {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+.fs-chat-card--pick h4 { margin-bottom: 2px; }
