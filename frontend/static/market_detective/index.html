@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Market Detective Society — a two-player chart-reading duel." />
     <title>Market Detective Society | Duel</title>
-    <link rel="stylesheet" href="./style.css?v=i18n2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;500;600;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css?v=dopamine2" />
   </head>
   <body>
     <a class="skip-link" href="#game-main" data-i18n="skipLink">Skip to game</a>
@@ -45,6 +48,11 @@
     <div class="app-shell">
       <aside class="case-file" data-i18n-aria="caseFileAria" aria-label="Case file">
         <div class="brand-lockup">
+          <div class="brand-geo" aria-hidden="true">
+            <i class="geo-circle"></i>
+            <i class="geo-square"></i>
+            <i class="geo-triangle"></i>
+          </div>
           <span class="brand-mark" data-brand-mark aria-hidden="true">MD</span>
           <div>
             <p class="eyebrow">MARKET DETECTIVE SOCIETY</p>
@@ -70,6 +78,7 @@
       </aside>
 
       <main id="game-main" class="game-main">
+        <div class="market-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <header class="topbar">
           <div class="round-status">
             <span class="live-dot" aria-hidden="true"></span>
@@ -118,7 +127,10 @@
                 <span id="quote-change" class="positive">+1.36%</span>
               </div>
             </div>
-            <canvas id="price-chart" width="960" height="370" data-i18n-aria="priceChartAria" aria-label="20-day price path"></canvas>
+            <div class="chart-frame">
+              <canvas id="price-chart" width="960" height="370" data-i18n-aria="priceChartAria" aria-label="20-day price path"></canvas>
+              <button id="expand-price-chart" class="chart-expand" type="button" data-i18n-aria="expandChart" aria-label="Enlarge chart">⤢</button>
+            </div>
             <div class="chart-footer">
               <span data-i18n="chartPast20">Past 20 days</span>
               <span data-i18n="chartAverages">Short / long average lines</span>
@@ -145,7 +157,10 @@
           <aside class="analysis-rail">
             <article class="evidence-panel compact-evidence">
               <div class="panel-kicker"><span class="evidence-tag" data-i18n="sharedClue02">Shared clue 02</span><span data-i18n="peerCompare">Vs peer names</span></div>
-              <canvas id="strength-chart" width="430" height="172" data-i18n-aria="strengthChartAria" aria-label="Target vs peer performance"></canvas>
+              <div class="strength-block">
+                <canvas id="strength-chart" width="430" height="172" data-i18n-aria="strengthChartAria" aria-label="Target vs peer performance"></canvas>
+                <p class="strength-caption" data-i18n="strengthCaption">Target vs peer performance</p>
+              </div>
               <p id="market-note">Peers look firm, but this name has not cleared the prior high.</p>
             </article>
             <article class="event-note">
@@ -178,6 +193,7 @@
     </div>
 
     <section id="turn-screen" class="turn-screen hidden" aria-live="polite" data-i18n-aria="turnScreenAria" aria-label="Seal decision">
+      <div class="phase-particles phase-particles-turn" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="turn-shell">
         <header class="turn-header">
           <div><span id="turn-badge" class="turn-badge">A</span><p id="turn-overline">Detective A seals a choice</p></div>
@@ -222,6 +238,7 @@
     </section>
 
     <section id="settlement-screen" class="settlement-screen hidden" aria-live="polite">
+      <div class="phase-particles phase-particles-settlement" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="settlement-shell">
         <p class="section-label" data-i18n="settlementLabel">Settlement</p>
         <div class="settlement-headline">
@@ -229,15 +246,20 @@
           <span id="actual-outcome" class="outcome-badge">Up</span>
         </div>
         <div class="settlement-grid">
-          <div class="reveal-chart-wrap"><canvas id="reveal-chart" width="700" height="260" data-i18n-aria="revealChartAria" aria-label="Revealed price path"></canvas></div>
+          <div class="reveal-chart-wrap chart-frame">
+            <canvas id="reveal-chart" width="700" height="260" data-i18n-aria="revealChartAria" aria-label="Revealed price path"></canvas>
+            <button id="expand-reveal-chart" class="chart-expand" type="button" data-i18n-aria="expandChart" aria-label="Enlarge chart">⤢</button>
+          </div>
           <div id="settlement-comparison" class="settlement-comparison"></div>
         </div>
         <div class="explanation"><span data-i18n="caseNote">Case note</span><p id="settlement-explanation"></p></div>
+        <button id="skip-reveal" class="secondary-action reveal-skip" type="button" data-i18n="showAllMoves" hidden>Show all moves</button>
         <button id="next-round" class="primary-action" type="button" data-i18n="nextRound">Next round</button>
       </div>
     </section>
 
     <section id="final-screen" class="final-screen hidden" aria-live="polite">
+      <div class="phase-particles phase-particles-final" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="final-shell">
         <p class="section-label" data-i18n="finalLabel">Case closed</p>
         <h2 id="winner-title">Detective A wins</h2>
@@ -250,7 +272,21 @@
       </div>
     </section>
 
+    <section id="chart-lightbox" class="chart-lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="chart-lightbox-title">
+      <div class="chart-lightbox-shell">
+        <header class="chart-lightbox-head">
+          <div>
+            <p id="chart-lightbox-kicker" class="section-label">Candlestick</p>
+            <h2 id="chart-lightbox-title">Price path</h2>
+          </div>
+          <button id="chart-lightbox-close" class="chart-lightbox-close" type="button" data-i18n="closeChart">Close</button>
+        </header>
+        <canvas id="chart-lightbox-canvas" width="1200" height="560" aria-hidden="true"></canvas>
+        <p id="chart-lightbox-note" class="market-data-note"></p>
+      </div>
+    </section>
+
     <script src="./market_data.js?v=ohlc1"></script>
-    <script src="./app.js?v=ohlc1"></script>
+    <script src="./app.js?v=dopamine2"></script>
   </body>
 </html>

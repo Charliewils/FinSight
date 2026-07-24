@@ -1,13 +1,15 @@
+c
+
 # FinSight
 
 统一理财教育与投研演示平台：**投研面板（panel）+ 行情侦探社（game）**。
 
 技术栈：FastAPI `:8000` + Streamlit `:8600` + SQLite / `data_cache`。
 
-| 模块 | 包名 | 说明 | 状态 |
-| --- | --- | --- | --- |
+| 模块   | 包名      | 说明                                                    | 状态 |
+| ------ | --------- | ------------------------------------------------------- | ---- |
 | 模块一 | `panel` | 市场概览 / 组合风险 / Alpha 推荐 / 模型实验室与公平对照 | 可用 |
-| 模块二 | `game` | 行情侦探社：双人 PVP 读图对决（静态托管） | 可用 |
+| 模块二 | `game`  | 行情侦探社：双人 PVP 读图对决（静态托管）               | 可用 |
 
 演示动线：panel 看风险与模型 → game 玩一局行情侦探。
 
@@ -37,11 +39,11 @@ python scripts/start.py
 
 启动后终端会打印入口地址；浏览器打开前端即可。停止：`Ctrl+C`。开发热重载可设 `FINSIGHT_RELOAD=1`。
 
-| 入口 | 地址 |
-| --- | --- |
-| 前端（panel / 侦探社） | http://127.0.0.1:8600 |
-| API 文档 | http://127.0.0.1:8000/docs |
-| 行情侦探社（直开） | http://127.0.0.1:8000/static/market_detective/ |
+| 入口                   | 地址                                           |
+| ---------------------- | ---------------------------------------------- |
+| 前端（panel / 侦探社） | http://127.0.0.1:8600                          |
+| API 文档               | http://127.0.0.1:8000/docs                     |
+| 行情侦探社（直开）     | http://127.0.0.1:8000/static/market_detective/ |
 
 分终端调试：
 
@@ -153,10 +155,10 @@ FinSight/
 
 ### 1. 目录即分工
 
-| 你负责 | 可以改 | 尽量只读 |
-| --- | --- | --- |
-| panel | `backend/panel/`、`frontend/views/panel/`、`scripts/panel/` | 共享层 |
-| game | `backend/game/`、`frontend/views/game/`、`frontend/static/market_detective/`、`scripts/game/` | `data_service`、`db` |
+| 你负责 | 可以改                                                                                                | 尽量只读                 |
+| ------ | ----------------------------------------------------------------------------------------------------- | ------------------------ |
+| panel  | `backend/panel/`、`frontend/views/panel/`、`scripts/panel/`                                     | 共享层                   |
+| game   | `backend/game/`、`frontend/views/game/`、`frontend/static/market_detective/`、`scripts/game/` | `data_service`、`db` |
 
 **共享层改动需周知全组**：`data_service.py`、`db.py`、`config.py`、`main.py`、`frontend/app.py`、`api_client.py`、`requirements.txt`。
 
@@ -178,9 +180,9 @@ FinSight/
 
 ## 文档索引
 
-| 文档 | 内容 |
-| --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | 系统架构与模块关系 |
-| [`docs/api_contracts.md`](docs/api_contracts.md) | REST 接口清单 |
-| [`docs/ownership.md`](docs/ownership.md) | 目录边界与协作规则 |
-| [`panel.md`](panel.md) | Panel 模型比较与数据/训练约定 |
+| 文档                                              | 内容                          |
+| ------------------------------------------------- | ----------------------------- |
+| [`docs/architecture.md`](docs/architecture.md)   | 系统架构与模块关系            |
+| [`docs/api_contracts.md`](docs/api_contracts.md) | REST 接口清单                 |
+| [`docs/ownership.md`](docs/ownership.md)         | 目录边界与协作规则            |
+| [`panel.md`](panel.md)                           | Panel 模型比较与数据/训练约定 |
