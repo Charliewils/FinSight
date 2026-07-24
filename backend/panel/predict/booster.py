@@ -15,33 +15,47 @@ _BACKEND = None
 
 
 def _ensure_libomp() -> None:
-    """macOS 上为 LightGBM 补齐 libomp 搜索路径（不修改系统 Homebrew）。"""
-    if os.environ.get("DYLD_LIBRARY_PATH", "").find("libomp") >= 0:
+    """macOS 上为 LightGBM 补齐 libomp（仅 Homebrew；勿注入 torch 自带的 libomp）。
+
+    其它项目 / 本机 venv 里的 ``torch/lib/libomp.dylib`` 与 LightGBM 在同进程
+    混用常直接 SIGSEGV（exit -11），因此明确禁止扫描 torch 路径。
+    未安装时请: ``brew install libomp``，否则 ``get_backend()`` 回退 HistGBM。
+    """
+    if "libomp" in os.environ.get("DYLD_LIBRARY_PATH", ""):
         return
     candidates = [
         Path("/opt/homebrew/opt/libomp/lib"),
         Path("/usr/local/opt/libomp/lib"),
-        Path.home() / "CursorProjects/golden-robot-retriever-main/venv/lib/python3.13/site-packages/torch/lib",
     ]
-    # 扫描本机其它 venv 里的 torch libomp（常见于已装 PyTorch 的环境）
-    projects = Path.home() / "CursorProjects"
-    if projects.is_dir():
-        for p in projects.glob("*/venv/lib/python*/site-packages/torch/lib/libomp.dylib"):
-            candidates.append(p.parent)
-        for p in projects.glob("*/.venv/lib/python*/site-packages/torch/lib/libomp.dylib"):
-            candidates.append(p.parent)
-    for d in candidates:
-        if (d / "libomp.dylib").exists():
-            cur = os.environ.get("DYLD_LIBRARY_PATH", "")
-            os.environ["DYLD_LIBRARY_PATH"] = f"{d}{os.pathsep}{cur}" if cur else str(d)
-            # ctypes 加载前再显式打开一次，提高成功率
+    # Homebrew 可能装在非默认前缀
+    for brew_bin in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew"):
+        if Path(brew_bin).exists():
             try:
-                import ctypes
-                ctypes.CDLL(str(d / "libomp.dylib"))
+                import subprocess
+                prefix = subprocess.check_output(
+                    [brew_bin, "--prefix", "libomp"],
+                    text=True, stderr=subprocess.DEVNULL, timeout=3,
+                ).strip()
+                if prefix:
+                    candidates.append(Path(prefix) / "lib")
             except Exception:
                 pass
-            logger.info("已注入 libomp 路径: %s", d)
-            return
+            break
+    for d in candidates:
+        dylib = d / "libomp.dylib"
+        if not dylib.exists():
+            continue
+        cur = os.environ.get("DYLD_LIBRARY_PATH", "")
+        os.environ["DYLD_LIBRARY_PATH"] = f"{d}{os.pathsep}{cur}" if cur else str(d)
+        try:
+            import ctypes
+            ctypes.CDLL(str(dylib))
+        except Exception as exc:
+            logger.warning("加载 %s 失败: %s", dylib, exc)
+            continue
+        logger.info("已注入 libomp 路径: %s", d)
+        return
+    logger.info("未找到 Homebrew libomp，LightGBM 可能不可用（brew install libomp）")
 
 
 def get_backend() -> str:

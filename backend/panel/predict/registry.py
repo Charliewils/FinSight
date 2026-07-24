@@ -44,6 +44,102 @@ def get_active_model_id() -> str | None:
     return models[-1]["model_id"] if models else None
 
 
+def set_deployed(model_id: str) -> dict:
+    """把指定模型切换为线上激活模型（"已部署"），其余"已部署"模型自动降级为"历史"。
+
+    与 `save_model()` / `save_stockmixer_model()` 里"新模型默认已部署"的逻辑相比，
+    这是一个通用的、不关心 backend 类型的状态切换：不重新训练、不改权重文件，只是
+    在已有的候选/历史模型之间切换"哪一个在线上生效"——用于「上线指标最好的那个候选」
+    这类场景（见 `scripts/panel/promote_best_model.py`）。
+
+    刻意拒绝 `servable=False` 的实验性模型（只登记了指标，没有可反序列化的权重，
+    `load_booster`/`stockmixer_infer` 都无法真正加载），避免把一个"看起来指标最好但
+    根本没法推理"的模型错误地设为线上激活模型。
+    """
+    reg = _load_registry()
+    models = reg.get("models", [])
+    target = next((m for m in models if m["model_id"] == model_id), None)
+    if target is None:
+        raise ValueError(f"未知模型: {model_id}")
+    if target.get("servable") is False:
+        raise ValueError(
+            f"模型 {model_id} 是实验性模型（只登记指标，没有可加载的权重文件），"
+            f"不能直接设为线上激活模型；请先用对应的 deploy_*.py 脚本重新训练并落盘权重。"
+        )
+    for m in models:
+        if m.get("status") == "已部署":
+            m["status"] = "历史"
+    target["status"] = "已部署"
+    _save_registry(reg)
+    logger.info("模型已切换为线上激活: %s", model_id)
+    prune_family(_family_key(target))
+    return target
+
+
+def _family_key(m: dict) -> str:
+    """模型家族键：LightGBM 和 HistGBM（缺 libomp 时的自动回退）算同一家族"lgbm"，
+    因为二者本质是同一个"生产梯度提升模型"，没必要同时存在多份版本。其余按
+    `backend` 字段分组（如 "stockmixer"）。"""
+    backend = (m.get("backend") or "").lower()
+    if backend in ("lightgbm", "sklearn_hgb"):
+        return "lgbm"
+    return backend or (m.get("type") or "unknown").lower()
+
+
+def prune_family(family: str, metric: str = "rank_ic") -> list[str]:
+    """同一模型家族只保留一个最优版本，删除其余的（registry 记录 + 权重文件）。
+
+    排序优先级：当前是否"已部署" > `metric`（越大越好） > 训练时间（越新越好）。
+    只处理 `servable != False` 的模型——实验性对照记录（见
+    `register_experimental_model`）不参与，也不会被删除。
+
+    由 `set_deployed()` / `save_model()` / `save_stockmixer_model()` 在新模型
+    变为"已部署"时自动调用，保证"上线的模型只要一个最好版本"这条策略是持续生效
+    的，不需要每次手动跑 `scripts/panel/prune_models.py`。
+    """
+    members = [m for m in list_models() if m.get("servable") is not False and _family_key(m) == family]
+    if len(members) <= 1:
+        return []
+
+    def sort_key(m: dict):
+        deployed = 1 if m.get("status") == "已部署" else 0
+        val = m.get(metric)
+        val = val if isinstance(val, (int, float)) else float("-inf")
+        return (deployed, val, m.get("trained_at") or "")
+
+    ranked = sorted(members, key=sort_key, reverse=True)
+    dropped = [m["model_id"] for m in ranked[1:]]
+    for model_id in dropped:
+        delete_model(model_id)
+    if dropped:
+        logger.info("模型家族 %s 已自动清理，只保留 %s: 删除 %s", family, ranked[0]["model_id"], dropped)
+    return dropped
+
+
+def delete_model(model_id: str) -> dict:
+    """从 registry 移除一个模型记录，并删除它的权重文件（如果有）。
+
+    用于清理同一模型家族里被淘汰的重复/历史候选版本（见
+    `scripts/panel/prune_models.py`），不影响其余模型的 status。只删除落在
+    `MODEL_DIR` 下的权重文件（joblib/pt），避免路径异常时误删别处文件。
+    """
+    reg = _load_registry()
+    models = reg.get("models", [])
+    target = next((m for m in models if m["model_id"] == model_id), None)
+    if target is None:
+        raise ValueError(f"未知模型: {model_id}")
+    reg["models"] = [m for m in models if m["model_id"] != model_id]
+    _save_registry(reg)
+    path = target.get("path")
+    if path:
+        p = Path(path)
+        if p.exists() and p.resolve().parent == MODEL_DIR.resolve():
+            p.unlink()
+            logger.info("已删除权重文件: %s", p)
+    logger.info("模型已从 registry 移除: %s", model_id)
+    return target
+
+
 def save_model(model_id: str, booster, feature_names: list[str],
                metrics: dict, extra: dict | None = None,
                status: str = "已部署") -> dict:
@@ -87,6 +183,64 @@ def save_model(model_id: str, booster, feature_names: list[str],
     _save_registry(reg)
     logger.info("模型已注册: %s（status=%s）IC=%.4f RankIC=%.4f", model_id, status,
                 meta.get("ic") or 0, meta.get("rank_ic") or 0)
+    if status == "已部署":
+        prune_family(_family_key(meta))
+    return meta
+
+
+def save_stockmixer_model(model_id: str, ckpt_path, feature_names: list[str],
+                          metrics: dict, extra: dict | None = None,
+                          status: str = "已部署") -> dict:
+    """注册一个可在线推理的 StockMixer 模型。
+
+    与 `save_model()`（LightGBM/HistGBM，joblib 序列化）的区别：StockMixer 权重是
+    `.pt`（torch state_dict + codes + feature_names + cfg + mean/std），不走 joblib，
+    加载走 `stockmixer_infer.load_stockmixer_model`。显式设置 `servable=True`，
+    因此**不会**被 `load_booster()` 的实验性模型检查拦下——它是真正接入 `/alpha`
+    线上推理的模型，语义上和 `register_experimental_model()`（`servable=False`，
+    只登记指标供模型实验室对比）完全不同。
+
+    Args:
+        ckpt_path: 已落盘在 `MODEL_DIR` 下的 `.pt` 权重文件路径（调用方负责把训练产出的
+            checkpoint 复制/移动到这里，而不是直接指向 `models_experimental/` 下的临时文件，
+            避免后续重新训练覆盖掉线上正在使用的权重）。
+        metrics: 期望包含 `IC` / `RankIC` / `ICIR` / `Sharpe` / `AnnualizedReturn@K` 等
+            `experimental/stockmixer/metrics.py::compute_metrics` 返回的键名。
+    """
+    path = Path(ckpt_path)
+    meta = {
+        "model_id": model_id,
+        "type": "StockMixer",
+        "backend": "stockmixer",
+        "servable": True,
+        "path": str(path),
+        "trained_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "status": status,
+        "ic": metrics.get("IC") if metrics.get("IC") is not None else metrics.get("ic_mean"),
+        "rank_ic": metrics.get("RankIC") if metrics.get("RankIC") is not None else metrics.get("rank_ic_mean"),
+        "icir": metrics.get("ICIR") if metrics.get("ICIR") is not None else metrics.get("icir"),
+        "rank_icir": metrics.get("rank_icir"),
+        "annual_return": next(
+            (v for k, v in metrics.items() if k.startswith("AnnualizedReturn@")), metrics.get("annual_return")
+        ),
+        "sharpe": metrics.get("Sharpe") if metrics.get("Sharpe") is not None else metrics.get("sharpe"),
+        "max_drawdown": metrics.get("max_drawdown"),
+        "n_features": len(feature_names),
+        **(extra or {}),
+    }
+    reg = _load_registry()
+    models = [m for m in reg["models"] if m["model_id"] != model_id]
+    if status == "已部署":
+        for m in models:
+            if m.get("status") == "已部署":
+                m["status"] = "历史"
+    models.append(meta)
+    reg["models"] = models
+    _save_registry(reg)
+    logger.info("StockMixer 模型已注册（可在线推理）: %s（status=%s）IC=%.4f RankIC=%.4f", model_id, status,
+               meta.get("ic") or 0, meta.get("rank_ic") or 0)
+    if status == "已部署":
+        prune_family(_family_key(meta))
     return meta
 
 

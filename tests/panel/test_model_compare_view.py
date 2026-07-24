@@ -4,13 +4,12 @@ import unittest
 
 import pandas as pd
 
-from frontend.views.panel.model_lab import _radar_scores
+from frontend.views.panel.model_compare import _radar_scores
 
 
-class ModelLabViewTests(unittest.TestCase):
+class ModelCompareViewTests(unittest.TestCase):
     def test_radar_scores_normalise_each_metric_independently(self):
         comparison = pd.DataFrame({
-            "模型": ["A", "B", "C"],
             "IC": [-0.1, 0.0, 0.1],
             "ICIR": [2.0, 1.0, 0.0],
             "RankIC": [0.2, 0.2, 0.2],
