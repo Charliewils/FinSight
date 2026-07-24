@@ -6,7 +6,7 @@ from html import escape
 from urllib.parse import urlparse
 
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.api_client import get
@@ -18,6 +18,7 @@ from frontend.ui import (
     plotly_layout,
     section_title,
     show_plotly,
+    ticker_bar,
 )
 from frontend.ui.components import PLOTLY_COLORS
 from frontend.ui.icons import lucide
@@ -173,47 +174,61 @@ def _sector_treemap(sectors: list[dict]) -> None:
     frame["上涨家数"] = frame["advancers"]
     frame["下跌家数"] = frame["decliners"]
     frame["净流入"] = frame["net_inflow"].map(_format_amount)
-    fig = px.treemap(
-        frame,
-        path=["行业"],
-        values="size",
-        color="涨跌幅",
-        color_continuous_scale=[
-            [0.0, "#DC2626"],
-            [0.42, "#FEE2E2"],
-            [0.5, "#F8FAFC"],
-            [0.58, "#DCFCE7"],
-            [1.0, "#16A34A"],
-        ],
-        color_continuous_midpoint=0,
-        custom_data=["涨跌幅", "上涨家数", "下跌家数", "净流入"],
-    )
-    fig.data[0].labels = [
-        "" if label in (None, "undefined") else label
-        for label in fig.data[0].labels
-    ]
-    fig.update_traces(
-        texttemplate="<b>%{label}</b><br>%{customdata[0]:+.2f}%",
-        hovertemplate=(
+    changes = frame["涨跌幅"].tolist()
+    color_bound = max([abs(value) for value in changes] + [0.1])
+    hover = (
             "<b>%{label}</b><br>"
             f"{tr('涨跌幅', 'Change')}: %{{customdata[0]:+.2f}}%<br>"
             f"{tr('上涨 / 下跌', 'Advancers / decliners')}: "
             "%{customdata[1]} / %{customdata[2]}<br>"
             f"{tr('主力净流入', 'Net inflow')}: %{{customdata[3]}}<extra></extra>"
-        ),
-        marker=dict(line=dict(width=2, color="#FFFFFF")),
+    )
+    custom_rows = frame[["涨跌幅", "上涨家数", "下跌家数", "净流入"]].values.tolist()
+    fig = go.Figure(
+        go.Treemap(
+            ids=["market-root"] + [f"sector-{index}" for index in frame.index],
+            labels=[""] + frame["行业"].astype(str).tolist(),
+            parents=[""] + ["market-root"] * len(frame),
+            values=[float(frame["size"].sum())] + frame["size"].astype(float).tolist(),
+            branchvalues="total",
+            customdata=[[0, 0, 0, "—"]] + custom_rows,
+            text=[""] + [
+                f"<b>{escape(str(name))}</b><br>{change:+.2f}%"
+                for name, change in zip(frame["行业"], changes)
+            ],
+            texttemplate="%{text}",
+            hovertemplate=["<extra></extra>"] + [hover] * len(frame),
+            marker=dict(
+                colors=[0] + changes,
+                colorscale=[
+                    [0.0, "#DC2626"],
+                    [0.42, "#FEE2E2"],
+                    [0.5, "#F8FAFC"],
+                    [0.58, "#DCFCE7"],
+                    [1.0, "#16A34A"],
+                ],
+                cmin=-color_bound,
+                cmax=color_bound,
+                cmid=0,
+                colorbar=dict(
+                    title=tr("涨跌 %", "Change %"),
+                    thickness=10,
+                    len=0.72,
+                    tickfont=dict(size=10),
+                ),
+                line=dict(width=2, color="#FFFFFF"),
+            ),
+            root=dict(color="#FFFFFF"),
+            pathbar=dict(visible=False),
+        )
+    )
+    fig.update_traces(
         textfont=dict(family="Inter, sans-serif", size=13),
-        root_color="#FFFFFF",
     )
     layout = plotly_layout(height=510)
     layout.update(
+        title=dict(text=""),
         margin=dict(t=8, b=8, l=8, r=8),
-        coloraxis_colorbar=dict(
-            title=tr("涨跌 %", "Change %"),
-            thickness=10,
-            len=0.72,
-            tickfont=dict(size=10),
-        ),
     )
     fig.update_layout(**layout)
     show_plotly(fig)
@@ -343,30 +358,23 @@ def _detail_table(sectors: list[dict]) -> None:
 
 
 def render() -> None:
+    page_header(
+        tr("市场概览", "Market Overview"),
+        tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
+           "Read the session through direction, rotation, and catalysts."),
+        eyebrow=tr("Panel · A股雷达", "Panel · A-share radar"),
+        icon="radar",
+        status=tr("市场雷达", "MARKET RADAR"),
+    )
+
     loading_slot = st.empty()
     with loading_slot.container():
-        page_header(
-            tr("市场概览", "Market Overview"),
-            tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
-               "Read the session through direction, rotation, and catalysts."),
-            eyebrow=tr("Panel · A股雷达", "Panel · A-share radar"),
-            icon="radar",
-            status=tr("行情同步中", "SYNCING"),
-        )
         _loading_shell()
 
     try:
         data = get("/market/overview", timeout=35)
     except Exception as exc:
         loading_slot.empty()
-        page_header(
-            tr("市场概览", "Market Overview"),
-            tr("A 股指数、行业温度与实时资讯的一屏雷达。",
-               "A one-screen radar for A-share indices, sectors, and live news."),
-            eyebrow="Panel · Market radar",
-            icon="radar",
-            status=None,
-        )
         empty_state(
             tr("市场数据暂时不可用", "Market data unavailable"),
             tr(f"请确认后端已启动：{exc}", f"Make sure the API is running: {exc}"),
@@ -377,17 +385,10 @@ def render() -> None:
     loading_slot.empty()
     status_key = str(data.get("market_status") or "closed")
     status = tr(*_STATUS_LABELS.get(status_key, _STATUS_LABELS["closed"]))
-    page_header(
-        tr("市场概览", "Market Overview"),
-        tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
-           "Read the session through direction, rotation, and catalysts."),
-        eyebrow=tr(
-            f"Panel · A股雷达 · {_format_as_of(data.get('as_of'))}",
-            f"Panel · A-share radar · {_format_as_of(data.get('as_of'))}",
-        ),
-        icon="radar",
-        status=status,
-    )
+    ticker_bar([
+        (tr("市场状态", "STATUS"), status),
+        (tr("数据时间", "AS OF"), _format_as_of(data.get("as_of"))),
+    ])
 
     if data.get("is_fallback"):
         alert_row(
