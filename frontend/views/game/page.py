@@ -7,12 +7,8 @@ import urllib.request
 import streamlit as st
 import streamlit.components.v1 as components
 
-from frontend.api_client import API_BASE
+from frontend.api_client import DETECTIVE_URL
 from frontend.ui import page_header
-
-DETECTIVE_PATH = "/static/market_detective/"
-DETECTIVE_URL = f"{API_BASE.rstrip('/')}{DETECTIVE_PATH}"
-
 
 def _api_reachable(timeout_s: float = 1.2) -> bool:
     try:

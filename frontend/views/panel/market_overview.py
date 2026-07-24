@@ -42,6 +42,30 @@ def _render_html(markup: str) -> None:
     st.markdown(compact, unsafe_allow_html=True)
 
 
+def _loading_shell() -> None:
+    """Paint a stable market-radar skeleton before the API call completes."""
+    cards = "".join(
+        '<span class="mo-loading__card"><i></i><b></b><em></em></span>'
+        for _ in range(5)
+    )
+    _render_html(
+        f"""
+        <section class="mo-loading" role="status" aria-live="polite" aria-busy="true">
+          <div class="mo-loading__head">
+            <span class="mo-loading__radar">{lucide("radar", 22)}</span>
+            <span>
+              <strong>{tr("正在扫描当前市场", "Scanning the current market")}</strong>
+              <small>{tr("同步指数、行业温度与实时要闻", "Syncing indices, sectors, and live news")}</small>
+            </span>
+            <i class="mo-loading__pulse"></i>
+          </div>
+          <div class="mo-loading__cards">{cards}</div>
+          <div class="mo-loading__panels"><span></span><span></span></div>
+        </section>
+        """
+    )
+
+
 def _safe_url(value: object) -> str:
     url = str(value or "").strip()
     parsed = urlparse(url)
@@ -118,7 +142,9 @@ def _pulse_panel(data: dict) -> None:
             <strong>{sentiment}</strong><span>/100</span>
             <small>{tr(signal_zh, signal_en)}</small>
           </div>
-          <div class="mo-pulse__meter" aria-label="{tr("市场温度", "Market pulse")} {sentiment}">
+          <div class="mo-pulse__meter" role="progressbar"
+               aria-label="{tr("市场温度", "Market pulse")}"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="{sentiment}">
             <span style="width:{max(0, min(100, sentiment))}%"></span>
           </div>
           <div class="mo-pulse__stats">
@@ -317,9 +343,22 @@ def _detail_table(sectors: list[dict]) -> None:
 
 
 def render() -> None:
+    loading_slot = st.empty()
+    with loading_slot.container():
+        page_header(
+            tr("市场概览", "Market Overview"),
+            tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
+               "Read the session through direction, rotation, and catalysts."),
+            eyebrow=tr("Panel · A股雷达", "Panel · A-share radar"),
+            icon="radar",
+            status=tr("行情同步中", "SYNCING"),
+        )
+        _loading_shell()
+
     try:
-        data = get("/market/overview")
+        data = get("/market/overview", timeout=35)
     except Exception as exc:
+        loading_slot.empty()
         page_header(
             tr("市场概览", "Market Overview"),
             tr("A 股指数、行业温度与实时资讯的一屏雷达。",
@@ -335,6 +374,7 @@ def render() -> None:
         )
         return
 
+    loading_slot.empty()
     status_key = str(data.get("market_status") or "closed")
     status = tr(*_STATUS_LABELS.get(status_key, _STATUS_LABELS["closed"]))
     page_header(

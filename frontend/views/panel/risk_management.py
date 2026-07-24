@@ -26,6 +26,11 @@ COV_METHOD_LABELS = {
     "ewma": ("EWMA (λ=0.94)", "EWMA (λ=0.94)"),
 }
 
+_RISK_STEP_KEY = "_fs_risk_management_step"
+_RISK_FLASH_KEY = "_fs_risk_management_saved"
+_STEP_HOLDINGS = "holdings"
+_STEP_REPORT = "report"
+
 
 def _cov_label(value: str) -> str:
     zh, en = COV_METHOD_LABELS.get(value, (value, value))
@@ -83,7 +88,36 @@ def _holding_payload(edited: pd.DataFrame) -> list[dict]:
     return holdings
 
 
-def _portfolio_editor():
+def _set_risk_step(step: str) -> None:
+    st.session_state[_RISK_STEP_KEY] = step
+
+
+def _render_risk_steps(step: str) -> None:
+    first_state = "done" if step == _STEP_REPORT else "active"
+    second_state = "active" if step == _STEP_REPORT else "locked"
+    st.markdown(
+        f"""
+        <div class="fs-risk-steps" role="list" aria-label="{tr('风险分析进度', 'Risk analysis progress')}">
+          <div class="fs-risk-step fs-risk-step--{first_state}" role="listitem"
+               aria-current="{'false' if step == _STEP_REPORT else 'step'}">
+            <span class="fs-risk-step__number">{'✓' if step == _STEP_REPORT else '1'}</span>
+            <span><strong>{tr('确认持仓', 'Confirm holdings')}</strong>
+              <small>{tr('代码、股数与现金', 'Tickers, shares, and cash')}</small></span>
+          </div>
+          <span class="fs-risk-steps__line fs-risk-steps__line--{first_state}" aria-hidden="true"></span>
+          <div class="fs-risk-step fs-risk-step--{second_state}" role="listitem"
+               aria-current="{'step' if step == _STEP_REPORT else 'false'}">
+            <span class="fs-risk-step__number">2</span>
+            <span><strong>{tr('查看风险报告', 'Review risk report')}</strong>
+              <small>{tr('损失、来源与行动', 'Loss, drivers, and actions')}</small></span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _portfolio_editor() -> bool:
     section_title(tr("第 1 步：输入你的持仓", "Step 1: Enter your holdings"),
                   tr("必填：代码 · 股数", "REQUIRED: TICKER · SHARES"))
     st.caption(tr(
@@ -92,7 +126,9 @@ def _portfolio_editor():
     ))
     with st.container(border=True):
         data = get("/portfolio")
-        df = pd.DataFrame(data["holdings"])[["ts_code", "shares", "cost_price"]]
+        df = pd.DataFrame(data.get("holdings") or []).reindex(
+            columns=["ts_code", "shares", "cost_price"]
+        )
         with st.form("portfolio_analysis_form"):
             edited = st.data_editor(
                 df, num_rows="dynamic", hide_index=True, use_container_width=True,
@@ -124,12 +160,46 @@ def _portfolio_editor():
             try:
                 holdings = _holding_payload(edited)
                 put("/portfolio", json={"cash": cash, "holdings": holdings})
-                st.success(tr("持仓已保存，正在重新分析风险…",
-                              "Holdings saved. Reanalyzing risk…"))
                 st.cache_data.clear()
-                st.rerun()
+                st.session_state[_RISK_STEP_KEY] = _STEP_REPORT
+                st.session_state[_RISK_FLASH_KEY] = True
+                return True
             except (ApiError, ValueError) as exc:
                 st.error(str(exc))
+    return False
+
+
+def _render_confirmed_portfolio() -> None:
+    """Replace the editor with a compact, editable summary once step 1 is done."""
+    data = get("/portfolio")
+    holdings = data.get("holdings") or []
+    cash = float(data.get("cash") or 0.0)
+    tickers = [html.escape(str(item.get("ts_code") or "—")) for item in holdings]
+    preview = " · ".join(tickers[:4])
+    if len(tickers) > 4:
+        preview += tr(f" · 另 {len(tickers) - 4} 只", f" · +{len(tickers) - 4} more")
+
+    section_title(tr("第 1 步已完成：持仓已确认", "Step 1 complete: Holdings confirmed"),
+                  tr("可随时返回修改", "EDIT ANY TIME"))
+    st.markdown(
+        f"""
+        <div class="fs-risk-confirmed" role="status">
+          <span class="fs-risk-confirmed__check" aria-hidden="true">✓</span>
+          <span class="fs-risk-confirmed__copy">
+            <strong>{tr(f'已确认 {len(holdings)} 只持仓', f'{len(holdings)} holdings confirmed')}</strong>
+            <small>{preview or tr('暂无代码', 'No tickers')} · {tr('现金', 'Cash')} ¥{cash:,.0f}</small>
+          </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.button(
+        tr("修改持仓", "Edit holdings"),
+        key="risk_edit_holdings",
+        type="secondary",
+        on_click=_set_risk_step,
+        args=(_STEP_HOLDINGS,),
+    )
 
 
 def _risk_score(report: dict) -> int:
@@ -291,12 +361,14 @@ def _render_diagnosis(report: dict):
             <span class="fs-risk-diagnosis__denom">/ 100</span>
           </div>
           <div class="fs-risk-diagnosis__copy">
-            <div class="fs-risk-diagnosis__eyebrow">{tr('第 2 步 · 风险体检结论', 'STEP 2 · RISK CHECK RESULT')}</div>
+            <div class="fs-risk-diagnosis__eyebrow">{tr('风险体检结论', 'RISK CHECK RESULT')}</div>
             <h2>{labels.get(level, labels['moderate'])}</h2>
             <p>{descriptions.get(level, descriptions['moderate'])}</p>
             <div class="fs-risk-diagnosis__drivers">{tr('主要来源', 'Leading drivers')}：{driver_text or tr('暂无明显高压项', 'No major driver identified')}</div>
           </div>
-          <div class="fs-risk-diagnosis__meter" aria-label="{tr('风险评分', 'Risk score')} {score}/100">
+          <div class="fs-risk-diagnosis__meter" role="progressbar"
+               aria-label="{tr('风险评分', 'Risk score')}"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="{score}">
             <div class="fs-risk-diagnosis__track"><span style="width:{score}%"></span></div>
             <div class="fs-risk-diagnosis__scale"><span>{tr('低', 'Low')}</span><span>{tr('中', 'Medium')}</span><span>{tr('高', 'High')}</span></div>
           </div>
@@ -1101,17 +1173,40 @@ def _render_history():
 
 def render(role: str | None = None):
     """渲染统一风险页；保留 role 参数以兼容旧版 Panel 路由。"""
+    step = st.session_state.setdefault(_RISK_STEP_KEY, _STEP_HOLDINGS)
+    if step not in {_STEP_HOLDINGS, _STEP_REPORT}:
+        step = _STEP_HOLDINGS
+        st.session_state[_RISK_STEP_KEY] = step
+
     page_header(
         tr("给你的持仓做一次风险体检", "Run a risk check on your holdings"),
         tr("输入股票和持有数量，看懂可能亏多少、风险来自哪里，以及应先关注什么。",
            "Enter your stocks and quantities to understand potential losses, where risk comes from, and what to review first."),
         eyebrow=tr("持仓 → 分析 → 行动", "HOLDINGS → ANALYSIS → ACTION"),
         icon="shield-alert",
-        status=tr("风险报告", "RISK REPORT"),
+        status=(tr("等待确认持仓", "AWAITING HOLDINGS")
+                if step == _STEP_HOLDINGS else tr("风险分析", "RISK ANALYSIS")),
     )
 
+    _render_risk_steps(step)
+
+    if step == _STEP_HOLDINGS:
+        try:
+            if _portfolio_editor():
+                st.rerun()
+        except ApiError as exc:
+            empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
+        except Exception as exc:
+            empty_state(
+                tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
+                tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+                   f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+                icon="circle-alert",
+            )
+        return
+
     try:
-        _portfolio_editor()
+        _render_confirmed_portfolio()
     except ApiError as exc:
         empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
         return
@@ -1123,6 +1218,10 @@ def render(role: str | None = None):
             icon="circle-alert",
         )
         return
+
+    if st.session_state.pop(_RISK_FLASH_KEY, False):
+        st.toast(tr("持仓已确认，风险报告已解锁", "Holdings confirmed. Risk report unlocked."),
+                 icon="✅")
 
     section_title(tr("第 2 步：生成风险分析", "Step 2: Generate risk analysis"),
                   tr("使用最新可用行情", "LATEST AVAILABLE MARKET DATA"))
