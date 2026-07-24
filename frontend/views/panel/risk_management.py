@@ -26,6 +26,11 @@ COV_METHOD_LABELS = {
     "ewma": ("EWMA (λ=0.94)", "EWMA (λ=0.94)"),
 }
 
+_RISK_STEP_KEY = "_fs_risk_management_step"
+_RISK_FLASH_KEY = "_fs_risk_management_saved"
+_STEP_HOLDINGS = "holdings"
+_STEP_REPORT = "report"
+
 
 def _cov_label(value: str) -> str:
     zh, en = COV_METHOD_LABELS.get(value, (value, value))
@@ -83,7 +88,36 @@ def _holding_payload(edited: pd.DataFrame) -> list[dict]:
     return holdings
 
 
-def _portfolio_editor():
+def _set_risk_step(step: str) -> None:
+    st.session_state[_RISK_STEP_KEY] = step
+
+
+def _render_risk_steps(step: str) -> None:
+    first_state = "done" if step == _STEP_REPORT else "active"
+    second_state = "active" if step == _STEP_REPORT else "locked"
+    st.markdown(
+        f"""
+        <div class="fs-risk-steps" role="list" aria-label="{tr('风险分析进度', 'Risk analysis progress')}">
+          <div class="fs-risk-step fs-risk-step--{first_state}" role="listitem"
+               aria-current="{'false' if step == _STEP_REPORT else 'step'}">
+            <span class="fs-risk-step__number">{'✓' if step == _STEP_REPORT else '1'}</span>
+            <span><strong>{tr('确认持仓', 'Confirm holdings')}</strong>
+              <small>{tr('代码、股数与现金', 'Tickers, shares, and cash')}</small></span>
+          </div>
+          <span class="fs-risk-steps__line fs-risk-steps__line--{first_state}" aria-hidden="true"></span>
+          <div class="fs-risk-step fs-risk-step--{second_state}" role="listitem"
+               aria-current="{'step' if step == _STEP_REPORT else 'false'}">
+            <span class="fs-risk-step__number">2</span>
+            <span><strong>{tr('查看风险报告', 'Review risk report')}</strong>
+              <small>{tr('损失、来源与行动', 'Loss, drivers, and actions')}</small></span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _portfolio_editor() -> bool:
     section_title(tr("第 1 步：输入你的持仓", "Step 1: Enter your holdings"),
                   tr("必填：代码 · 股数", "REQUIRED: TICKER · SHARES"))
     st.caption(tr(
@@ -92,7 +126,9 @@ def _portfolio_editor():
     ))
     with st.container(border=True):
         data = get("/portfolio")
-        df = pd.DataFrame(data["holdings"])[["ts_code", "shares", "cost_price"]]
+        df = pd.DataFrame(data.get("holdings") or []).reindex(
+            columns=["ts_code", "shares", "cost_price"]
+        )
         with st.form("portfolio_analysis_form"):
             edited = st.data_editor(
                 df, num_rows="dynamic", hide_index=True, use_container_width=True,
@@ -124,12 +160,46 @@ def _portfolio_editor():
             try:
                 holdings = _holding_payload(edited)
                 put("/portfolio", json={"cash": cash, "holdings": holdings})
-                st.success(tr("持仓已保存，正在重新分析风险…",
-                              "Holdings saved. Reanalyzing risk…"))
                 st.cache_data.clear()
-                st.rerun()
+                st.session_state[_RISK_STEP_KEY] = _STEP_REPORT
+                st.session_state[_RISK_FLASH_KEY] = True
+                return True
             except (ApiError, ValueError) as exc:
                 st.error(str(exc))
+    return False
+
+
+def _render_confirmed_portfolio() -> None:
+    """Replace the editor with a compact, editable summary once step 1 is done."""
+    data = get("/portfolio")
+    holdings = data.get("holdings") or []
+    cash = float(data.get("cash") or 0.0)
+    tickers = [html.escape(str(item.get("ts_code") or "—")) for item in holdings]
+    preview = " · ".join(tickers[:4])
+    if len(tickers) > 4:
+        preview += tr(f" · 另 {len(tickers) - 4} 只", f" · +{len(tickers) - 4} more")
+
+    section_title(tr("第 1 步已完成：持仓已确认", "Step 1 complete: Holdings confirmed"),
+                  tr("可随时返回修改", "EDIT ANY TIME"))
+    st.markdown(
+        f"""
+        <div class="fs-risk-confirmed" role="status">
+          <span class="fs-risk-confirmed__check" aria-hidden="true">✓</span>
+          <span class="fs-risk-confirmed__copy">
+            <strong>{tr(f'已确认 {len(holdings)} 只持仓', f'{len(holdings)} holdings confirmed')}</strong>
+            <small>{preview or tr('暂无代码', 'No tickers')} · {tr('现金', 'Cash')} ¥{cash:,.0f}</small>
+          </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.button(
+        tr("修改持仓", "Edit holdings"),
+        key="risk_edit_holdings",
+        type="secondary",
+        on_click=_set_risk_step,
+        args=(_STEP_HOLDINGS,),
+    )
 
 
 def _risk_score(report: dict) -> int:
@@ -154,11 +224,19 @@ def _render_data_quality_warning(report: dict):
     if not fake_codes:
         return
     names = {h["ts_code"]: h["name"] for h in report["holdings"]}
-    label = "、".join(f"{names.get(c, c)}（{c}）" for c in fake_codes)
+    label_zh = "、".join(f"{names.get(c, c)}（{c}）" for c in fake_codes)
+    label_en = ", ".join(f"{names.get(c, c)} ({c})" for c in fake_codes)
     alert_row(
-        f"以下持仓当前使用<strong>模拟行情数据</strong>（非 tushare/akshare 真实数据）："
-        f"{label}。这些标的相关的 VaR、因子暴露、Shapley 归因、压力测试数字仅供参考，"
-        f"不代表真实市场风险。可运行 <code>scripts/panel/check_data_sources.py</code> 排查数据源。",
+        tr(
+            f"以下持仓当前使用<strong>模拟行情数据</strong>（非 tushare/akshare 真实数据）："
+            f"{label_zh}。这些标的相关的 VaR、因子暴露、Shapley 归因、压力测试数字仅供参考，"
+            f"不代表真实市场风险。可运行 <code>scripts/panel/check_data_sources.py</code> 排查数据源。",
+            f"The following holdings currently use <strong>simulated market data</strong> "
+            f"(not real tushare/akshare data): {label_en}. VaR, factor exposure, Shapley "
+            f"attribution, and stress-test figures for these tickers are for reference only "
+            f"and do not reflect real market risk. Run <code>scripts/panel/check_data_sources.py"
+            f"</code> to diagnose the data source.",
+        ),
         level="danger",
     )
 
@@ -202,7 +280,9 @@ def _render_account(report: dict):
          "delta": tr("元，尚未卖出", "CNY, not realized"), "icon": "trending-up",
          "tone": "bid" if pnl >= 0 else "ask",
          "delta_tone": "up" if pnl >= 0 else "down",
-         "help": "还没卖出、按当前价折算的账面盈亏，等于「现价 - 成本价」乘以股数的合计。"},
+         "help": tr("还没卖出、按当前价折算的账面盈亏，等于「现价 - 成本价」乘以股数的合计。",
+                    "Unrealized book gain or loss at the current price, before selling: "
+                    "(current price − cost price) × shares, summed across holdings.")},
     ])
 
 
@@ -227,7 +307,7 @@ def _render_summary(report: dict):
          "delta": tr("100 个交易日约有 5 天可能亏得更多",
                      "About 5 in 100 trading days may lose more"),
          "icon": "activity", "tone": "ask"},
-        {"label": tr("极端不利日均值", "Average extreme bad day"),
+        {"label": tr("极端不利日均值", "Avg. loss on extreme days"),
          "value": f"¥{va['cvar95_amount']:,.0f}",
          "delta": tr("最差 5% 交易日的平均损失", "Average loss among the worst 5% of days"),
          "icon": "radar", "tone": "ask"},
@@ -281,12 +361,14 @@ def _render_diagnosis(report: dict):
             <span class="fs-risk-diagnosis__denom">/ 100</span>
           </div>
           <div class="fs-risk-diagnosis__copy">
-            <div class="fs-risk-diagnosis__eyebrow">{tr('第 2 步 · 风险体检结论', 'STEP 2 · RISK CHECK RESULT')}</div>
+            <div class="fs-risk-diagnosis__eyebrow">{tr('风险体检结论', 'RISK CHECK RESULT')}</div>
             <h2>{labels.get(level, labels['moderate'])}</h2>
             <p>{descriptions.get(level, descriptions['moderate'])}</p>
-            <div class="fs-risk-diagnosis__drivers">{tr('主要来源', 'Leading drivers')}：{driver_text or tr('暂无明显高压项', 'No dominant pressure')}</div>
+            <div class="fs-risk-diagnosis__drivers">{tr('主要来源', 'Leading drivers')}：{driver_text or tr('暂无明显高压项', 'No major driver identified')}</div>
           </div>
-          <div class="fs-risk-diagnosis__meter" aria-label="{tr('风险评分', 'Risk score')} {score}/100">
+          <div class="fs-risk-diagnosis__meter" role="progressbar"
+               aria-label="{tr('风险评分', 'Risk score')}"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="{score}">
             <div class="fs-risk-diagnosis__track"><span style="width:{score}%"></span></div>
             <div class="fs-risk-diagnosis__scale"><span>{tr('低', 'Low')}</span><span>{tr('中', 'Medium')}</span><span>{tr('高', 'High')}</span></div>
           </div>
@@ -363,11 +445,11 @@ def _build_actions(report: dict) -> list[str]:
                 top = holdings[0]
                 actions.append(tr(
                     f"优先检查风险贡献最高的「{top['name']}」（占组合风险 {top['shapley_share']:.1%}），而不是只看它最近是否盈利。",
-                    f"Review {top['name']} first; it contributes {top['shapley_share']:.1%} of portfolio risk. Do not focus only on its recent profit.",
+                    f"Review {top['name']} first; it contributes {top['shapley_share']:.1%} of portfolio risk. Don't focus only on whether it's been profitable lately.",
                 ))
     if not actions:
         actions.append(tr("当前没有明显高压项；建议在仓位变化或市场剧烈波动后重新分析。",
-                          "No dominant pressure is visible. Re-run the analysis after position changes or sharp market moves."))
+                          "No dominant risk driver right now. Re-run the analysis after position changes or sharp market moves."))
     return list(dict.fromkeys(actions))[:3]
 
 
@@ -606,11 +688,20 @@ def _render_simple_report(report: dict):
 def _render_var_table(report: dict):
     vc = report["var_cvar"]
     alert_row(
-        "<strong>人话翻译</strong>：VaR 是「正常情况下最多可能亏多少」，"
-        "CVaR 是「万一真出事，平均会亏多少」——CVaR 数字总是比 VaR 更大（更悲观）。"
-        "下表的参数法/历史模拟法/蒙特卡洛法是三种不同的统计估算方式，"
-        "结果越接近说明估算越稳健；三者用的是同一段历史数据，"
-        "真正检验「估得准不准」要看上面 Risk Snapshot 里的「VaR 回测」卡片。",
+        tr(
+            "<strong>人话翻译</strong>：VaR 是「正常情况下最多可能亏多少」，"
+            "CVaR 是「万一真出事，平均会亏多少」——CVaR 数字总是比 VaR 更大（更悲观）。"
+            "下表的参数法/历史模拟法/蒙特卡洛法是三种不同的统计估算方式，"
+            "结果越接近说明估算越稳健；三者用的是同一段历史数据，"
+            "真正检验「估得准不准」要看上面 Risk Snapshot 里的「VaR 回测」卡片。",
+            "<strong>In plain terms</strong>: VaR is roughly \"the most you'd normally expect "
+            "to lose,\" while CVaR is \"if things do go wrong, how much you'd lose on average\" "
+            "— CVaR is always the larger, more pessimistic number. The parametric, historical, "
+            "and Monte Carlo methods below are three different statistical estimation "
+            "approaches; the closer they agree, the more robust the estimate. All three use the "
+            "same historical window, so the real test of accuracy is the VaR backtest card "
+            "further down.",
+        ),
         level="info",
     )
     method_names = {
@@ -643,21 +734,33 @@ def _render_uncertainty(report: dict):
     u = report.get("uncertainty")
     if not u:
         return
-    with st.expander("方法学与估计不确定性", expanded=False):
+    with st.expander(tr("方法学与估计不确定性", "Methodology & Estimation Uncertainty"), expanded=False):
         ci95, ci99 = u["var95_hist_ci"], u["var99_hist_ci"]
-        st.markdown(
+        st.markdown(tr(
             f"- **95% 历史法 VaR 的抽样不确定性**（bootstrap 90% 区间）："
             f"`{ci95['low']:.2%} ~ {ci95['high']:.2%}`\n"
             f"- **99% 历史法 VaR 的抽样不确定性**：`{ci99['low']:.2%} ~ {ci99['high']:.2%}`\n"
             f"- 协方差矩阵条件数：`{u['cov_condition_number']:.1f}`"
             f"（经验上 >100 视为病态，估计误差会被放大，建议改用 Ledoit-Wolf 收缩）\n"
             f"- 有效样本：`{u['n_obs']}` 个观测 / `{u['n_assets']}` 只标的"
-            f"（约 `{u['obs_per_asset']:.0f}` 倍资产数；经验法则建议 ≥ 20~30 倍以保证协方差矩阵稳定）"
-        )
-        st.caption(
+            f"（约 `{u['obs_per_asset']:.0f}` 倍资产数；经验法则建议 ≥ 20~30 倍以保证协方差矩阵稳定）",
+            f"- **Sampling uncertainty of the 95% historical VaR** (bootstrap 90% interval): "
+            f"`{ci95['low']:.2%} ~ {ci95['high']:.2%}`\n"
+            f"- **Sampling uncertainty of the 99% historical VaR**: `{ci99['low']:.2%} ~ {ci99['high']:.2%}`\n"
+            f"- Covariance matrix condition number: `{u['cov_condition_number']:.1f}` "
+            f"(empirically, >100 is considered ill-conditioned, which amplifies estimation "
+            f"error — consider switching to Ledoit-Wolf shrinkage)\n"
+            f"- Effective sample: `{u['n_obs']}` observations / `{u['n_assets']}` assets "
+            f"(about `{u['obs_per_asset']:.0f}`x the asset count; rule of thumb suggests "
+            f"≥20-30x for a stable covariance matrix)",
+        ))
+        st.caption(tr(
             "区间越宽 / 条件数越大 / 观测倍数越低，说明当前历史窗口下 VaR 估计的"
-            "抽样噪声越大，数字本身应作为区间而非精确值看待。"
-        )
+            "抽样噪声越大，数字本身应作为区间而非精确值看待。",
+            "Wider intervals, a higher condition number, or a lower observation multiple all "
+            "indicate more sampling noise in the current VaR estimate — treat the figure as a "
+            "range rather than a precise number.",
+        ))
 
 
 def _style_fig(fig, **layout_kw):
@@ -689,11 +792,16 @@ def _render_curves(report: dict):
         _style_fig(fig, title=tr("历史上距离前期高点有多远", "Historical decline from prior peaks"),
                    height=340, yaxis_tickformat=".1%")
         show_plotly(fig)
-    st.caption(
+    st.caption(tr(
         "⚠️ 口径说明：以上净值/回撤为「假设当前持仓权重在历史区间内保持不变」"
         "的历史模拟回放，用于评估当前组合的历史风险特征，"
-        "**并非账户真实历史净值**（不反映实际加减仓、买卖时点与已实现盈亏）。"
-    )
+        "**并非账户真实历史净值**（不反映实际加减仓、买卖时点与已实现盈亏）。",
+        "⚠️ Methodology note: The NAV/drawdown above is a historical simulation that assumes "
+        "today's holding weights stayed constant throughout the lookback window. It's meant to "
+        "characterize the current portfolio's historical risk profile and **is not the "
+        "account's actual historical NAV** (it doesn't reflect real trades, timing, or "
+        "realized P&L).",
+    ))
 
 
 def _render_exposures(report: dict):
@@ -852,31 +960,52 @@ def _backtest_pass_summary(report: dict) -> tuple[str, bool | None]:
 
 
 def _render_backtest(report: dict):
-    section_title("VaR 回测", "KUPIEC POF TEST · 样本外滚动检验")
+    section_title(tr("VaR 回测", "VaR Backtest"),
+                  tr("KUPIEC POF TEST · 样本外滚动检验", "KUPIEC POF TEST · OUT-OF-SAMPLE ROLLING TEST"))
     bt = report.get("backtest")
     if not bt or bt.get("insufficient_data"):
         empty_state(
-            "历史数据不足，无法回测",
-            "滚动回测需要至少 310 个交易日的样本外观测，通常因组合含新上市标的、"
-            "个股历史交集过短所致。",
+            tr("历史数据不足，无法回测", "Not enough history to backtest"),
+            tr(
+                "滚动回测需要至少 310 个交易日的样本外观测，通常因组合含新上市标的、"
+                "个股历史交集过短所致。",
+                "Rolling backtests need at least 310 out-of-sample trading days. This is "
+                "usually caused by recently listed stocks or a short overlapping history "
+                "across holdings.",
+            ),
             icon="circle-alert",
         )
         return
 
     alert_row(
-        "<strong>人话翻译</strong>：把这项检验通俗理解成——过去这么多个交易日里，"
-        "模型说「最多亏这么多」的天数上限，和账户实际超出这个上限的天数，对不对得上。"
-        "对得上（p-value > 0.05）就是「历史上说得准」，对不上就说明这个 VaR 模型"
-        "可能低估或高估了真实风险。",
+        tr(
+            "<strong>人话翻译</strong>：把这项检验通俗理解成——过去这么多个交易日里，"
+            "模型说「最多亏这么多」的天数上限，和账户实际超出这个上限的天数，对不对得上。"
+            "对得上（p-value > 0.05）就是「历史上说得准」，对不上就说明这个 VaR 模型"
+            "可能低估或高估了真实风险。",
+            "<strong>In plain terms</strong>: think of this test as checking whether the "
+            "number of days the model said \"you won't lose more than this\" actually lines up "
+            "with the number of days the account really did lose more. A match (p-value > "
+            "0.05) means the model has been accurate historically; a mismatch means this VaR "
+            "model may be under- or overestimating real risk.",
+        ),
         level="info",
     )
-    st.caption(
+    st.caption(tr(
         f"方法：将当前持仓权重回放到尽量长的历史区间，每个时点仅用其之前 "
         f"{bt['window']} 个交易日数据估计历史法 VaR（不使用未来信息），"
         "检验该时点实际收益是否击穿 VaR；再用 Kupiec 覆盖率检验判断违约率是否落在"
         "统计上可接受的区间内（p-value > 0.05 视为模型校准良好）。"
-        "口径同样假设权重历史不变，用于检验 VaR 模型本身是否可信，而非账户真实历史表现。"
-    )
+        "口径同样假设权重历史不变，用于检验 VaR 模型本身是否可信，而非账户真实历史表现。",
+        f"Method: current holding weights are replayed over as long a historical window as "
+        f"available. At each point in time, historical VaR is estimated using only the "
+        f"preceding {bt['window']} trading days (no look-ahead), and we check whether the "
+        f"realized return breached that VaR. A Kupiec coverage test then checks whether the "
+        f"violation rate falls within a statistically acceptable range (p-value > 0.05 is "
+        f"considered well-calibrated). This also assumes constant weights, so it tests "
+        f"whether the VaR model itself is trustworthy — not the account's actual historical "
+        f"performance.",
+    ))
 
     for key, label in (("95", "95% VaR"), ("99", "99% VaR")):
         bc = bt["by_confidence"].get(key)
@@ -885,31 +1014,58 @@ def _render_backtest(report: dict):
         kp = bc["kupiec"]
         passed = kp.get("pass")
         metric_grid([
-            {"label": f"{label} 样本外观测数", "value": f"{bc['n_obs']:,}", "icon": "activity",
-             "help": "用于检验的历史交易日数量（不含用来估计 VaR 的窗口期），越多结果越可靠。"},
-            {"label": "实际违约次数", "value": f"{bc['n_violations']}",
-             "delta": f"预期约 {bc['expected_violations']:.1f} 次", "icon": "shield-alert",
-             "help": "历史上账户实际亏损超过「当天 VaR 预测上限」的天数。"},
-            {"label": "实际违约率", "value": f"{bc['violation_rate']:.2%}",
-             "delta": f"名义水平 {bc['expected_rate']:.0%}", "icon": "line-chart",
-             "help": "实际违约次数 ÷ 观测天数，理论上应接近右边的名义水平"
-                     "（如 95% VaR 对应 5%）。"},
+            {"label": tr(f"{label} 样本外观测数", f"{label} out-of-sample observations"),
+             "value": f"{bc['n_obs']:,}", "icon": "activity",
+             "help": tr("用于检验的历史交易日数量（不含用来估计 VaR 的窗口期），越多结果越可靠。",
+                        "Number of historical trading days used for the test (excluding the "
+                        "window used to estimate VaR); more is more reliable.")},
+            {"label": tr("实际违约次数", "Actual violations"), "value": f"{bc['n_violations']}",
+             "delta": tr(f"预期约 {bc['expected_violations']:.1f} 次",
+                         f"~{bc['expected_violations']:.1f} expected"),
+             "icon": "shield-alert",
+             "help": tr("历史上账户实际亏损超过「当天 VaR 预测上限」的天数。",
+                        "Number of historical days the account actually lost more than that "
+                        "day's predicted VaR ceiling.")},
+            {"label": tr("实际违约率", "Actual violation rate"), "value": f"{bc['violation_rate']:.2%}",
+             "delta": tr(f"名义水平 {bc['expected_rate']:.0%}", f"Nominal level {bc['expected_rate']:.0%}"),
+             "icon": "line-chart",
+             "help": tr("实际违约次数 ÷ 观测天数，理论上应接近右边的名义水平"
+                        "（如 95% VaR 对应 5%）。",
+                        "Actual violations ÷ observed days; in theory this should be close to "
+                        "the nominal level on the right (e.g. 95% VaR corresponds to 5%).")},
             {"label": "Kupiec p-value", "value": f"{kp['p_value']:.3f}",
-             "delta": "> 0.05 视为通过", "icon": "circle-check" if passed else "circle-alert",
+             "delta": tr("> 0.05 视为通过", "> 0.05 = pass"),
+             "icon": "circle-check" if passed else "circle-alert",
              "tone": "bid" if passed else "ask",
-             "help": "统计检验得出的可信度分数：大于 0.05 说明「实际违约率」和「理论预期」"
-                     "没有显著差异，模型历史上校准良好；小于 0.05 则说明可能失准。"},
+             "help": tr("统计检验得出的可信度分数：大于 0.05 说明「实际违约率」和「理论预期」"
+                        "没有显著差异，模型历史上校准良好；小于 0.05 则说明可能失准。",
+                        "A statistical confidence score: above 0.05 means the actual violation "
+                        "rate isn't significantly different from the theoretical expectation, "
+                        "so the model has been well-calibrated historically; below 0.05 "
+                        "suggests it may be miscalibrated.")},
         ], columns=4)
         alert_row(
-            f"<strong>{label} 回测{'通过' if passed else '未通过'}</strong>："
-            f"LR 统计量 {kp['lr_stat']:.2f}，p-value {kp['p_value']:.3f}"
-            + ("，实际违约率与名义水平无显著差异，VaR 模型历史校准良好。" if passed
-               else "，实际违约率显著偏离名义水平，VaR 可能低估/高估了真实风险，"
-                    "建议复核协方差估计方法或收益分布假设（如改用厚尾分布/EWMA）。"),
+            tr(
+                f"<strong>{label} 回测{'通过' if passed else '未通过'}</strong>："
+                f"LR 统计量 {kp['lr_stat']:.2f}，p-value {kp['p_value']:.3f}"
+                + ("，实际违约率与名义水平无显著差异，VaR 模型历史校准良好。" if passed
+                   else "，实际违约率显著偏离名义水平，VaR 可能低估/高估了真实风险，"
+                        "建议复核协方差估计方法或收益分布假设（如改用厚尾分布/EWMA）。"),
+                f"<strong>{label} backtest {'passed' if passed else 'failed'}</strong>: "
+                f"LR statistic {kp['lr_stat']:.2f}, p-value {kp['p_value']:.3f}"
+                + (". The actual violation rate is not significantly different from the "
+                   "nominal level; the VaR model has been well-calibrated historically."
+                   if passed else
+                   ". The actual violation rate deviates significantly from the nominal level "
+                   "— VaR may be under- or overestimating real risk. Consider reviewing the "
+                   "covariance estimation method or return-distribution assumptions (e.g. a "
+                   "fat-tailed distribution or EWMA)."),
+            ),
             level="ok" if passed else "danger",
         )
         if bc.get("recent_violation_dates"):
-            st.caption(f"最近违约日期：{'、'.join(bc['recent_violation_dates'])}")
+            st.caption(tr(f"最近违约日期：{'、'.join(bc['recent_violation_dates'])}",
+                          f"Recent violation dates: {', '.join(bc['recent_violation_dates'])}"))
 
 
 def _render_stress(report: dict):
@@ -961,12 +1117,17 @@ def _render_holdings(report: dict):
             lambda s: _SOURCE_BADGE.get(s, tr("❌ 模拟数据", "❌ Simulated"))),
     })
     st.dataframe(show, hide_index=True, use_container_width=True)
-    st.caption(
+    st.caption(tr(
         "「风险贡献/风险占比」= 这只股票对账户整体波动率的贡献大小与占比"
         "（贡献之和等于账户总波动率，权重高不代表风险占比一定高，还要看波动和相关性）；"
         "「数据源」标出这只股票的行情是否为 tushare/akshare 真实数据，"
-        "❌ 模拟数据的标的相关风险数字仅供参考。"
-    )
+        "❌ 模拟数据的标的相关风险数字仅供参考。",
+        "\"Risk contribution / risk share\" measures how much each stock contributes to the "
+        "account's overall volatility (contributions sum to total account volatility; a larger "
+        "weight doesn't necessarily mean a larger risk share — volatility and correlation "
+        "matter too). \"Data source\" flags whether a stock's prices are real tushare/akshare "
+        "data; risk figures for ❌ simulated tickers are for reference only.",
+    ))
 
 
 def _render_history():
@@ -1012,17 +1173,40 @@ def _render_history():
 
 def render(role: str | None = None):
     """渲染统一风险页；保留 role 参数以兼容旧版 Panel 路由。"""
+    step = st.session_state.setdefault(_RISK_STEP_KEY, _STEP_HOLDINGS)
+    if step not in {_STEP_HOLDINGS, _STEP_REPORT}:
+        step = _STEP_HOLDINGS
+        st.session_state[_RISK_STEP_KEY] = step
+
     page_header(
         tr("给你的持仓做一次风险体检", "Run a risk check on your holdings"),
         tr("输入股票和持有数量，看懂可能亏多少、风险来自哪里，以及应先关注什么。",
            "Enter your stocks and quantities to understand potential losses, where risk comes from, and what to review first."),
         eyebrow=tr("持仓 → 分析 → 行动", "HOLDINGS → ANALYSIS → ACTION"),
         icon="shield-alert",
-        status=tr("风险报告", "RISK REPORT"),
+        status=(tr("等待确认持仓", "AWAITING HOLDINGS")
+                if step == _STEP_HOLDINGS else tr("风险分析", "RISK ANALYSIS")),
     )
 
+    _render_risk_steps(step)
+
+    if step == _STEP_HOLDINGS:
+        try:
+            if _portfolio_editor():
+                st.rerun()
+        except ApiError as exc:
+            empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
+        except Exception as exc:
+            empty_state(
+                tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
+                tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+                   f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+                icon="circle-alert",
+            )
+        return
+
     try:
-        _portfolio_editor()
+        _render_confirmed_portfolio()
     except ApiError as exc:
         empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
         return
@@ -1034,6 +1218,10 @@ def render(role: str | None = None):
             icon="circle-alert",
         )
         return
+
+    if st.session_state.pop(_RISK_FLASH_KEY, False):
+        st.toast(tr("持仓已确认，风险报告已解锁", "Holdings confirmed. Risk report unlocked."),
+                 icon="✅")
 
     section_title(tr("第 2 步：生成风险分析", "Step 2: Generate risk analysis"),
                   tr("使用最新可用行情", "LATEST AVAILABLE MARKET DATA"))

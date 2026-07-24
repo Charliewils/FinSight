@@ -9,10 +9,32 @@ import pandas as pd
 from backend import data_service, db
 from backend.config import FEATURE_WARMUP
 from backend.panel.predict.features import build_feature_panel
-from backend.panel.predict.registry import get_active_model_id, load_booster, list_models
+from backend.panel.predict.registry import (
+    get_active_model_id,
+    get_model_meta,
+    list_models,
+    load_booster,
+)
 from backend.panel.predict.universe import load_constituents, load_panel
 
 logger = logging.getLogger(__name__)
+
+
+def _pick_coverage_date(feats: pd.DataFrame, min_ratio: float = 0.5,
+                        min_count: int = 30) -> pd.Timestamp:
+    """选「覆盖股票数足够多」的最新交易日。
+
+    个股行情增量刷新常常参差不齐（部分股票先拉到最新日），若直接取全局
+    max(date) 会导致截面只剩个别抢先更新的股票。这里改为在最近若干个交易日中，
+    找覆盖数达到近期满仓水平一定比例的最新日期。
+    """
+    counts = feats.groupby("date").size().sort_index()
+    if counts.empty:
+        return feats["date"].max()
+    full = counts.tail(10).max()
+    threshold = max(min_count, full * min_ratio)
+    covered = counts[counts >= threshold]
+    return covered.index.max() if not covered.empty else counts.index.max()
 
 
 def _latest_feature_frame(panel: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -28,7 +50,7 @@ def _latest_feature_frame(panel: pd.DataFrame | None = None) -> pd.DataFrame:
     panel = panel[panel["date"] >= keep_from]
     feats = build_feature_panel(panel)
     feature_cols = [c for c in feats.columns if c not in ("date", "ts_code")]
-    last_date = feats["date"].max()
+    last_date = _pick_coverage_date(feats)
     day = feats[feats["date"] == last_date].copy()
     for col in feature_cols:
         mu, sigma = day[col].mean(), day[col].std(ddof=0)
@@ -36,17 +58,20 @@ def _latest_feature_frame(panel: pd.DataFrame | None = None) -> pd.DataFrame:
     return day.dropna(subset=feature_cols)
 
 
-def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
-    """对最新交易日全市场打分，写库并返回 TopK。"""
-    booster, feature_names, meta = load_booster(model_id)
-    day = _latest_feature_frame()
-    missing = [c for c in feature_names if c not in day.columns]
-    if missing:
-        raise RuntimeError(f"特征缺失: {missing[:5]}…")
-    X = day[feature_names].values
-    pred = booster.predict(X)
+def _resolve_model_meta(model_id: str | None) -> dict:
+    mid = model_id or get_active_model_id()
+    if not mid:
+        raise FileNotFoundError("尚无已训练模型，请先运行 scripts/panel/train_lgbm.py "
+                                "或 scripts/panel/deploy_stockmixer.py")
+    meta = get_model_meta(mid)
+    if meta is None:
+        raise FileNotFoundError(f"未知模型: {mid}")
+    return meta
+
+
+def _augment_scores(day: pd.DataFrame) -> pd.DataFrame:
+    """在打分结果上补充 rank_pct / pred_return_5d / confidence，两条推理路径共用。"""
     day = day.copy()
-    day["alpha_score"] = pred
     # average：并列时分位相同（科学上更合理）；展示排序用稳定次序
     day["rank_pct"] = day["alpha_score"].rank(pct=True, method="average")
     # 展示用「伪 5 日收益」：按分位线性缩放到约 ±3%（非模型直接输出）
@@ -56,7 +81,27 @@ def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
     sigma = float(day["alpha_score"].std(ddof=0)) or 1e-9
     day["confidence"] = ((day["alpha_score"] - mu).abs() / sigma).clip(0, 3) / 3 * 0.45 + 0.50
     day["confidence"] = day["confidence"].clip(0.50, 0.95)
+    return day
 
+
+def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
+    """对最新交易日全市场打分，写库并返回 TopK。按模型 backend 分派到对应推理路径。"""
+    meta = _resolve_model_meta(model_id)
+    if meta.get("backend") == "stockmixer":
+        from backend.panel.predict.stockmixer_infer import predict_latest_stockmixer
+
+        day = predict_latest_stockmixer(meta, top_k=top_k)
+    else:
+        booster, feature_names, meta = load_booster(model_id)
+        day = _latest_feature_frame()
+        missing = [c for c in feature_names if c not in day.columns]
+        if missing:
+            raise RuntimeError(f"特征缺失: {missing[:5]}…")
+        X = day[feature_names].values
+        day = day.copy()
+        day["alpha_score"] = booster.predict(X)
+
+    day = _augment_scores(day)
     as_of = str(pd.Timestamp(day["date"].iloc[0]).date())
     mid = meta["model_id"]
     rows = [
@@ -184,6 +229,12 @@ def _save_predictions(rows: list[dict]) -> None:
 def explain_top_features(ts_code: str, model_id: str | None = None,
                          top_n: int = 8) -> dict:
     """用特征对预测的局部贡献做简化解释（增益近似 / 可选 SHAP）。"""
+    meta = _resolve_model_meta(model_id)
+    if meta.get("backend") == "stockmixer":
+        from backend.panel.predict.stockmixer_infer import explain_top_features_stockmixer
+
+        return explain_top_features_stockmixer(meta, ts_code, top_n=top_n)
+
     booster, feature_names, meta = load_booster(model_id)
     day = _latest_feature_frame()
     row = day[day["ts_code"] == ts_code]

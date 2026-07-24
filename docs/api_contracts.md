@@ -18,10 +18,21 @@
 | GET     | `/models/train/status`     | 训练进度                      |
 | GET     | `/market/overview`         | 指数、行业涨跌、市场宽度与实时新闻 |
 | POST    | `/simulator/backtest`      | 策略回测（桩）                   |
-| POST    | `/ai/chat`                 | AI 分析师（桩，后续可由 advisor 承接） |
+| POST    | `/ai/chat`                 | AI 分析师（桩）                   |
 
 
-## game（骨架，当前 501）
+## game
+
+### 首版可玩：行情侦探社（静态，无 REST）
+
+| 方法  | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/static/market_detective/` | 双人 PVP 读图游戏（`frontend/static/market_detective/`） |
+| GET | `/static/market_detective/index.html` | 同上入口页 |
+
+内置历史行情切片，浏览器端结算；不依赖 `/game/*`。
+
+### 人生模拟 API（backlog，当前 501）
 
 
 | 方法   | 路径                     |
@@ -33,17 +44,4 @@
 | GET  | `/game/{id}/summary`   |
 
 
-Schema：`backend/game/schemas.py`
-
-## advisor（骨架，当前 501）
-
-
-| 方法   | 路径                     |
-| ---- | ---------------------- |
-| POST | `/advisor/classify`    |
-| POST | `/advisor/advice`      |
-| POST | `/advisor/chat`        |
-| POST | `/advisor/review_game` |
-
-
-Schema：`backend/advisor/schemas.py`
+Schema：`backend/game/schemas.py`（暂缓实现）

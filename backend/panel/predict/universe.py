@@ -18,7 +18,7 @@ INDEX_POOLS: dict[str, tuple[str, str]] = {
     "csi500": ("000905", "中证500"),
     "csi800": ("000906", "中证800"),  # 官方 CSI800 = CSI300 ∪ CSI500，直接用该指数更权威
 }
-DEFAULT_POOL = "csi300"
+DEFAULT_POOL = "csi800"
 
 OHLCV_DIR = UNIVERSE_DIR / "ohlcv"
 OHLCV_DIR.mkdir(parents=True, exist_ok=True)
@@ -312,6 +312,64 @@ def panel_asof_date() -> str | None:
             continue
         latest = d if latest is None else max(latest, d)
     return None if latest is None else str(latest.date())
+
+
+def refresh_cached_universe(
+    codes: list[str] | None = None,
+    *,
+    lookback_days: int = 5,
+    sleep_s: float = 0.25,
+) -> dict:
+    """增量刷新指定股票的本地 OHLCV；失败则保留缓存并标记 fallback。
+
+    供模型实验室「最新行情预测」调用；返回结构与 inference.service 约定一致。
+    """
+    targets = list(codes) if codes else list_available_codes()
+    updated = 0
+    failed_codes: list[str] = []
+    source = "tushare_or_akshare"
+
+    for code in targets:
+        path = _ohlcv_path(code)
+        last = _local_last_date(path)
+        if last is not None:
+            fetch_start = (last - pd.Timedelta(days=lookback_days)).strftime("%Y%m%d")
+        else:
+            fetch_start = PREDICT_START_DATE
+        try:
+            df = fetch_stock_ohlcv(code, start=fetch_start)
+            if df is None or df.empty:
+                failed_codes.append(code)
+                time.sleep(sleep_s)
+                continue
+            if path.exists():
+                before = last
+                merged = _merge_ohlcv(path, df)
+                merged.to_parquet(path, index=False)
+                after = pd.to_datetime(merged["date"]).max()
+                if before is None or after > before:
+                    updated += 1
+            else:
+                df.to_parquet(path, index=False)
+                updated += 1
+        except Exception as exc:
+            logger.warning("刷新 %s 失败，保留本地缓存: %s", code, exc)
+            failed_codes.append(code)
+        time.sleep(sleep_s)
+
+    latest = panel_asof_date()
+    fallback = bool(failed_codes) or updated == 0
+    if updated == 0:
+        source = "local_cache"
+    return {
+        "requested": len(targets),
+        "updated": updated,
+        "failed": len(failed_codes),
+        "failed_codes": failed_codes,
+        "latest_market_date": latest,
+        "source": source,
+        "fallback_to_cache": fallback,
+    }
 
 
 def _path_to_code(p: Path) -> str:
