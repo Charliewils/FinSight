@@ -1442,12 +1442,27 @@ html[lang="en"] .brand-lockup h1 {
 .decision-form { border-color: #ffe600 !important; box-shadow: 7px 7px 0 #ff6b35 !important; }
 .decision-form select,
 .trade-quantity,
+.order-row select,
+.order-row input,
 .lobby-grid input,
 .lobby-grid select {
   color: #fff !important;
   background: #0d0d1a !important;
   border: 2px solid #00f5d4 !important;
   border-radius: 14px !important;
+  -webkit-text-fill-color: #fff;
+  caret-color: #ffe600;
+}
+.order-row input[type="number"] {
+  color: #fff !important;
+  background: #0d0d1a !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.order-row input[type="number"]::-webkit-outer-spin-button,
+.order-row input[type="number"]::-webkit-inner-spin-button {
+  opacity: 1;
+  filter: invert(1) brightness(1.4);
 }
 .choice-row span,
 .duel-choice span {

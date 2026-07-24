@@ -4,7 +4,7 @@ import os
 import requests
 
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
-DETECTIVE_VERSION = os.environ.get("DETECTIVE_VERSION", "dopamine1")
+DETECTIVE_VERSION = os.environ.get("DETECTIVE_VERSION", "dopamine2")
 DETECTIVE_URL = os.environ.get(
     "DETECTIVE_URL",
     f"{API_BASE.rstrip('/')}/static/market_detective/?v={DETECTIVE_VERSION}",
