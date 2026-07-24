@@ -12,20 +12,13 @@ from frontend.ui.icons import lucide
 _MODULE_LABELS = {
     "panel": ("投研面板", "Research Panel"),
     "game": ("行情侦探社", "Market Detective"),
-    "advisor": ("财务顾问", "Financial Advisor"),
-}
-
-_ROLE_LABELS = {
-    "investor": ("投资者", "Investor"),
-    "researcher": ("研究员", "Researcher"),
 }
 
 _PAGE_LABELS = {
     "market_overview": ("市场概览", "Market Overview"),
-    "daily_alpha": ("每日 Alpha 推荐", "Daily Alpha Picks"),
-    "model_lab": ("模型实验室", "Model Lab"),
-    "model_registry": ("模型管理/注册", "Model Registry"),
-    "risk_management": ("组合风险管理", "Portfolio Risk"),
+    "daily_alpha": ("每日 Alpha 推荐", "Daily Stock Recommendations"),
+    "model_compare": ("模型对比", "Model Arena"),
+    "risk_management": ("组合风险管理", "Portfolio Risk Check"),
 }
 
 
@@ -37,25 +30,18 @@ def _label(labels: Mapping[str, tuple[str, str]], value: str) -> str:
 def top_nav(
     *,
     modules: Sequence[str],
-    panel_pages_by_role: Mapping[str, Sequence[str]],
+    panel_pages: Sequence[str],
     default_module: str = "panel",
-    default_role: str = "investor",
     default_page: str = "risk_management",
-) -> tuple[str, Optional[str], Optional[str]]:
-    """Render brand + horizontal workspace / role / view controls.
+) -> tuple[str, Optional[str]]:
+    """Render brand + horizontal workspace / view controls.
 
-    Returns (module_label, role_or_None, page_name_or_None).
+    Returns (module_label, page_name_or_None).
     """
     st.session_state.setdefault("_fs_language", "zh")
     st.session_state.setdefault("_fs_module", default_module)
     if st.session_state["_fs_module"] not in modules:
         st.session_state["_fs_module"] = default_module
-    roles = list(panel_pages_by_role.keys())
-    if default_role not in roles:
-        raise ValueError(f"default_role 必须属于 {roles}")
-    st.session_state.setdefault("_fs_role", default_role)
-    if st.session_state["_fs_role"] not in roles:
-        st.session_state["_fs_role"] = default_role
     st.session_state.setdefault("_fs_page", default_page)
 
     st.markdown(
@@ -114,46 +100,30 @@ def top_nav(
             width="stretch",
         )
 
-    role: Optional[str] = None
     page: Optional[str] = None
 
     if module == "panel":
         st.markdown('<div class="fs-topbar__divider"></div>', unsafe_allow_html=True)
 
-        r_label, r_role, r_views = st.columns(
-            [1.1, 2.4, 5.0], vertical_alignment="center"
-        )
+        r_label, r_views = st.columns([1.1, 7.4], vertical_alignment="center")
         with r_label:
             st.markdown(
-                f'<div class="fs-topbar__slot-label">{tr("角色", "Desk")}</div>',
+                f'<div class="fs-topbar__slot-label">{tr("功能", "View")}</div>',
                 unsafe_allow_html=True,
             )
-        with r_role:
-            role = st.segmented_control(
-                tr("角色", "Role"),
-                options=roles,
-                default=st.session_state["_fs_role"],
-                key="fs_role_seg",
-                format_func=lambda value: _label(_ROLE_LABELS, value),
-                label_visibility="collapsed",
-                width="stretch",
-            )
-            if not role:
-                role = st.session_state["_fs_role"]
-            st.session_state["_fs_role"] = role
-
-        pages = list(panel_pages_by_role[role])
+        pages = list(panel_pages)
         with r_views:
-            page_default = (
-                st.session_state["_fs_page"]
-                if st.session_state["_fs_page"] in pages
-                else default_page
-            )
+            if st.session_state["_fs_page"] in pages:
+                page_default = st.session_state["_fs_page"]
+            elif default_page in pages:
+                page_default = default_page
+            else:
+                page_default = pages[0]
             page = st.pills(
                 tr("功能", "View"),
                 options=pages,
                 default=page_default,
-                key=f"fs_page_pills_{role}",
+                key="fs_page_pills",
                 format_func=lambda value: _label(_PAGE_LABELS, value),
                 label_visibility="collapsed",
             )
@@ -162,4 +132,4 @@ def top_nav(
             st.session_state["_fs_page"] = page
 
     st.markdown('<div class="fs-topbar__rule"></div>', unsafe_allow_html=True)
-    return module, role, page
+    return module, page

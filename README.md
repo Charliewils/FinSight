@@ -1,16 +1,15 @@
 # FinSight
 
-统一理财教育与投研演示平台：**投研面板（panel）+ 行情侦探社（game）+ 画像化财务顾问（advisor）**。
+统一理财教育与投研演示平台：**投研面板（panel）+ 行情侦探社（game）**。
 
-技术栈：FastAPI `:8000` + Streamlit `:8600` + SQLite / `data_cache` + 外部 LLM（可降级）。
+技术栈：FastAPI `:8000` + Streamlit `:8600` + SQLite / `data_cache`。
 
 | 模块 | 包名 | 说明 | 状态 |
 | --- | --- | --- | --- |
 | 模块一 | `panel` | 市场概览 / 组合风险 / Alpha 推荐 / 模型实验室与公平对照 | 可用 |
 | 模块二 | `game` | 行情侦探社：双人 PVP 读图对决（静态托管） | 可用 |
-| 模块三 | `advisor` | 问卷画像 + 规则建议 + LLM 对话 | 骨架（API 501） |
 
-演示动线：panel 看风险与模型 → game 玩一局行情侦探 → advisor 复盘并给出现实配置建议。
+演示动线：panel 看风险与模型 → game 玩一局行情侦探。
 
 更细的设计说明见 [`docs/`](docs/)。
 
@@ -22,7 +21,7 @@
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # 按需填写 TUSHARE_TOKEN / LLM key
+cp .env.example .env               # 按需填写 TUSHARE_TOKEN
 
 # 一键启动 API(:8000) + 前端(:8600)
 python scripts/start.py
@@ -40,7 +39,7 @@ python scripts/start.py
 
 | 入口 | 地址 |
 | --- | --- |
-| 前端（panel / 侦探 / advisor） | http://127.0.0.1:8600 |
+| 前端（panel / 侦探社） | http://127.0.0.1:8600 |
 | API 文档 | http://127.0.0.1:8000/docs |
 | 行情侦探社（直开） | http://127.0.0.1:8000/static/market_detective/ |
 
@@ -62,9 +61,19 @@ Alpha 推荐与模型实验室依赖股票池与训练产物：
 # 生产向 LightGBM（注册到模型表，供 Alpha / 实验室使用）
 .venv/bin/python scripts/panel/train_lgbm.py --max-stocks 60 --model-id lgbm_v1
 
+# 生产向 StockMixer（训练 + 直接部署为可在线推理的 Alpha 模型）
+.venv/bin/python scripts/panel/deploy_stockmixer.py --max-stocks 60 --epochs 30 --status 候选
+# 确认指标满意后，用 --status 已部署 重新部署（或改 registry.json 里的 status）即可让它
+# 成为「每日 Alpha 推荐」页面默认调用的模型；不传 --status 时默认就是"已部署"。
+
 # 日终增量：更新行情 + 推理写入 predictions（也可由 APScheduler 自动跑）
 .venv/bin/python scripts/panel/refresh_alpha_daily.py
 ```
+
+`GET /models` 返回的模型里 `servable=false` 的是仅供「模型实验室」对比查看的实验性模型（如
+`run_benchmark.py` 登记的 StockMixer/XGBoost/LSTM 候选），不会出现在前端「每日 Alpha 推荐」
+的模型下拉框里；只有 `train_lgbm.py` / `deploy_stockmixer.py` 走生产注册（`servable=true`）
+的模型才能被选中打分。
 
 公平对照实验（StockMixer / LightGBM / XGBoost / LSTM，同股票池与同 train/val/test 边界）：
 
@@ -98,17 +107,15 @@ FinSight/
 │   ├── db.py
 │   ├── data_service.py          # 共享行情（tushare → akshare → synthetic）
 │   ├── panel/                   # 模块一：风险 / 预测 / 训练 / 评估
-│   ├── game/                    # 模块二：人生模拟 API（backlog / 501）
-│   └── advisor/                 # 模块三：顾问骨架
+│   └── game/                    # 模块二：人生模拟 API（backlog / 501）
 │
 ├── frontend/
-│   ├── app.py                   # 入口：panel / game / advisor
+│   ├── app.py                   # 入口：panel / game
 │   ├── api_client.py
 │   ├── ui/                      # 主题与导航
 │   ├── views/
 │   │   ├── panel/               # 市场概览 / Alpha / 风险 / 模型实验室
-│   │   ├── game/                # Streamlit 壳：嵌入侦探社
-│   │   └── advisor/
+│   │   └── game/                # Streamlit 壳：嵌入侦探社
 │   └── static/
 │       └── market_detective/    # 模块二首版：HTML/JS/CSS
 │
@@ -118,8 +125,7 @@ FinSight/
 └── scripts/
     ├── start.py                 # 一键启动
     ├── panel/                   # 拉数 / 训练 / benchmark / 日更
-    ├── game/
-    └── advisor/
+    └── game/
 ```
 
 ---
@@ -141,11 +147,6 @@ FinSight/
 - 静态 **行情侦探社**：双人 PVP 读图对决，浏览器端结算
 - `/game/*` 人生模拟 API 保留为 backlog，当前返回 501
 
-### advisor（骨架）
-
-- 契约已定义：`classify` / `advice` / `chat` / `review_game`
-- 实现未完成，当前 API 返回 501；无 LLM key 时设计上仍应可走规则降级
-
 ---
 
 ## 协作指南
@@ -156,7 +157,6 @@ FinSight/
 | --- | --- | --- |
 | panel | `backend/panel/`、`frontend/views/panel/`、`scripts/panel/` | 共享层 |
 | game | `backend/game/`、`frontend/views/game/`、`frontend/static/market_detective/`、`scripts/game/` | `data_service`、`db` |
-| advisor | `backend/advisor/`（含 `kb/`）、`frontend/views/advisor/`、`scripts/advisor/` | `db`；tools 可读 panel/game |
 
 **共享层改动需周知全组**：`data_service.py`、`db.py`、`config.py`、`main.py`、`frontend/app.py`、`api_client.py`、`requirements.txt`。
 
@@ -166,11 +166,10 @@ FinSight/
 
 - 接口形态写在 `backend/*/schemas.py`，并同步 [`docs/api_contracts.md`](docs/api_contracts.md)
 - **game**：首版为静态侦探社；人生模拟引擎与 Streamlit 深度 UI 暂缓
-- **advisor**：问卷 + 规则引擎 / `kb/` + LLM 对话可并行，但先对齐契约
 
 ### 3. Git / 环境约定
 
-- 分支建议：`main` 稳定可演示；功能分支 `feat/panel-*`、`feat/game-*`、`feat/advisor-*`
+- 分支建议：`main` 稳定可演示；功能分支 `feat/panel-*`、`feat/game-*`
 - **不要提交**：`.env`、密钥、`data_cache/`、`logs/`、`__pycache__/`、`.venv/`
 - 依赖变更：改 `requirements.txt` 并在群里说明
 - 提交信息写清模块前缀，例如：`panel: align benchmark common universe`、`game: polish detective settlement`

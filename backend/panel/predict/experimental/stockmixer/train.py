@@ -305,7 +305,10 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
 
     ckpt_path = EXPERIMENTAL_DIR / "stockmixer_best.pt"
     torch.save({"model_state": result["model"].state_dict(), "codes": data.codes,
-               "feature_names": data.feature_names, "cfg": cfg.__dict__}, ckpt_path)
+               "feature_names": data.feature_names, "cfg": cfg.__dict__,
+               # 上线到生产 /alpha 推理时，最新窗口的 z-score 标准化必须复用训练集统计量
+               # （见 stockmixer_infer.py），否则推理时特征分布和训练时不一致。
+               "mean": data.mean, "std": data.std}, ckpt_path)
     logger.info("模型权重已保存: %s", ckpt_path)
 
     report = {
@@ -352,6 +355,7 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
 
     per_seed_metrics = []
     per_seed_preds = {}
+    per_seed_states = []
     test_targets = test_masks = None
     for i, seed in enumerate(seeds, start=1):
         prefix = f"[seed {i}/{len(seeds)}={seed}] "
@@ -363,6 +367,10 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         m["best_val_rankic"] = result["best_val_rankic"]
         per_seed_metrics.append(m)
         per_seed_preds[seed] = result["test_preds"]
+        # 权重也要留一份：等权集成不是"训一个模型"，是"N 份权重的预测取平均"，
+        # 要把集成结果真正部署到线上推理，必须把每个 seed 的权重都存下来
+        # （见下方 ckpt_path 的保存），不能只留指标。
+        per_seed_states.append(copy.deepcopy(result["model"].state_dict()))
         # 测试集的 targets/masks 与 seed 无关（同一份数据切分），只需存一份供集成评估复用
         if test_targets is None:
             test_targets, test_masks = result["test_targets"], result["test_masks"]
@@ -392,6 +400,14 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         summary["RankIC"]["mean"], summary["RankIC"]["max"],
     )
 
+    ckpt_path = EXPERIMENTAL_DIR / "stockmixer_multiseed_best.pt"
+    torch.save({
+        "model_states": per_seed_states, "seeds": list(seeds),
+        "codes": data.codes, "feature_names": data.feature_names, "cfg": cfg.__dict__,
+        "mean": data.mean, "std": data.std,
+    }, ckpt_path)
+    logger.info("%d-seed 集成权重已保存: %s", len(seeds), ckpt_path)
+
     report = {
         "model_type": "StockMixer-MultiSeed",
         "pool": cfg.pool,
@@ -406,6 +422,7 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         "summary": summary,
         "ensemble_metrics": ensemble_metrics,
         "device": str(device),
+        "ckpt_path": str(ckpt_path),
     }
     save_report("stockmixer_multiseed", report)
     return report

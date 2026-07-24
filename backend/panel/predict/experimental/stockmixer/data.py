@@ -214,7 +214,7 @@ class PreparedData:
                 dates_all: list[pd.Timestamp], codes: list[str],
                 feature_names: list[str], lookback: int,
                 train_idx: list[int], val_idx: list[int], test_idx: list[int],
-                date_bounds: tuple):
+                date_bounds: tuple, mean: np.ndarray, std: np.ndarray):
         self.feat_arr = feat_arr          # [D, N, F] float32，已标准化，缺失位置填 0
         self.label_arr = label_arr        # [D, N] float32，label_arr[d] = 第 d 日 -> d+1 日的收益率
         self.feat_valid = feat_valid      # [D, N] bool
@@ -227,6 +227,10 @@ class PreparedData:
         self.val_idx = val_idx
         self.test_idx = test_idx
         self.date_bounds = date_bounds
+        # 训练集统计量（[F]），推理时对最新窗口做同口径 z-score 标准化必须复用这份，
+        # 不能用推理当天现算的均值/方差（否则训练/推理的特征分布对不齐）。
+        self.mean = mean
+        self.std = std
 
     @property
     def n_stocks(self) -> int:
@@ -335,6 +339,7 @@ def prepare_dataset(cfg: StockMixerConfig) -> PreparedData:
         dates_all=dates_all, codes=codes, feature_names=feature_names,
         lookback=lookback, train_idx=train_idx, val_idx=val_idx, test_idx=test_idx,
         date_bounds=(train_start, train_end, val_start, val_end, test_start, test_end),
+        mean=mean, std=std,
     )
 
 

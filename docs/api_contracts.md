@@ -18,7 +18,7 @@
 | GET     | `/models/train/status`     | 训练进度                      |
 | GET     | `/market/overview`         | 指数、行业涨跌、市场宽度与实时新闻 |
 | POST    | `/simulator/backtest`      | 策略回测（桩）                   |
-| POST    | `/ai/chat`                 | AI 分析师（桩，后续可由 advisor 承接） |
+| POST    | `/ai/chat`                 | AI 分析师（桩）                   |
 
 
 ## game
@@ -45,16 +45,3 @@
 
 
 Schema：`backend/game/schemas.py`（暂缓实现）
-
-## advisor（骨架，当前 501）
-
-
-| 方法   | 路径                     |
-| ---- | ---------------------- |
-| POST | `/advisor/classify`    |
-| POST | `/advisor/advice`      |
-| POST | `/advisor/chat`        |
-| POST | `/advisor/review_game` |
-
-
-Schema：`backend/advisor/schemas.py`

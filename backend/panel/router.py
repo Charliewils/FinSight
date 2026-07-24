@@ -143,6 +143,14 @@ def model_registry():
     return models_for_api()
 
 
+@router.get("/models/benchmark/latest")
+def model_benchmark_latest(include_series: bool = True):
+    """返回统一 Benchmark（LGBM / XGBoost / LSTM / StockMixer）最新对照结果。"""
+    from backend.panel.predict.benchmark_report import load_benchmark_latest
+
+    return load_benchmark_latest(include_series=include_series)
+
+
 @router.get("/models/candidates")
 def model_candidates():
     """返回当前五个可运行模型和预留的通用自研模型。"""
