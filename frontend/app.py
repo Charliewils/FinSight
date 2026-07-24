@@ -36,7 +36,14 @@ _, page_name = side_nav(
 )
 
 page_name = page_name if page_name in PANEL_PAGES else "risk_management"
-if page_name == "risk_management":
-    risk_management.render()
-else:
-    PANEL_PAGES[page_name]()
+
+# Mount every view into the same replaceable host. Clearing the host before a
+# slow API call starts prevents the previous page's remaining elements from
+# lingering underneath the new page's loading state.
+page_host = st.empty()
+page_host.empty()
+with page_host.container():
+    if page_name == "risk_management":
+        risk_management.render()
+    else:
+        PANEL_PAGES[page_name]()

@@ -92,33 +92,8 @@ def _set_risk_step(step: str) -> None:
     st.session_state[_RISK_STEP_KEY] = step
 
 
-def _render_risk_steps(step: str) -> None:
-    first_state = "done" if step == _STEP_REPORT else "active"
-    second_state = "active" if step == _STEP_REPORT else "locked"
-    st.markdown(
-        f"""
-        <div class="fs-risk-steps" role="list" aria-label="{tr('风险分析进度', 'Risk analysis progress')}">
-          <div class="fs-risk-step fs-risk-step--{first_state}" role="listitem"
-               aria-current="{'false' if step == _STEP_REPORT else 'step'}">
-            <span class="fs-risk-step__number">{'✓' if step == _STEP_REPORT else '1'}</span>
-            <span><strong>{tr('确认持仓', 'Confirm holdings')}</strong>
-              <small>{tr('代码、股数与现金', 'Tickers, shares, and cash')}</small></span>
-          </div>
-          <span class="fs-risk-steps__line fs-risk-steps__line--{first_state}" aria-hidden="true"></span>
-          <div class="fs-risk-step fs-risk-step--{second_state}" role="listitem"
-               aria-current="{'step' if step == _STEP_REPORT else 'false'}">
-            <span class="fs-risk-step__number">2</span>
-            <span><strong>{tr('查看风险报告', 'Review risk report')}</strong>
-              <small>{tr('损失、来源与行动', 'Loss, drivers, and actions')}</small></span>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
 def _portfolio_editor() -> bool:
-    section_title(tr("第 1 步：输入你的持仓", "Step 1: Enter your holdings"),
+    section_title(tr("输入当前持仓", "Enter current holdings"),
                   tr("必填：代码 · 股数", "REQUIRED: TICKER · SHARES"))
     st.caption(tr(
         "输入 6 位 A 股代码即可，例如 600519。系统会按最新市价自动计算每只股票在账户中的占比。",
@@ -153,7 +128,7 @@ def _portfolio_editor() -> bool:
                         "Cash reduces the market risk of the overall account."),
             )
             submitted = st.form_submit_button(
-                tr("保存持仓并开始分析", "Save holdings and analyze"),
+                tr("保存持仓并生成报告", "Save holdings and generate report"),
                 type="primary", use_container_width=True,
             )
         if submitted:
@@ -169,8 +144,8 @@ def _portfolio_editor() -> bool:
     return False
 
 
-def _render_confirmed_portfolio() -> None:
-    """Replace the editor with a compact, editable summary once step 1 is done."""
+def _render_report_controls() -> bool:
+    """Show the portfolio context and report actions without a visible stepper."""
     data = get("/portfolio")
     holdings = data.get("holdings") or []
     cash = float(data.get("cash") or 0.0)
@@ -179,27 +154,40 @@ def _render_confirmed_portfolio() -> None:
     if len(tickers) > 4:
         preview += tr(f" · 另 {len(tickers) - 4} 只", f" · +{len(tickers) - 4} more")
 
-    section_title(tr("第 1 步已完成：持仓已确认", "Step 1 complete: Holdings confirmed"),
-                  tr("可随时返回修改", "EDIT ANY TIME"))
-    st.markdown(
-        f"""
-        <div class="fs-risk-confirmed" role="status">
-          <span class="fs-risk-confirmed__check" aria-hidden="true">✓</span>
-          <span class="fs-risk-confirmed__copy">
-            <strong>{tr(f'已确认 {len(holdings)} 只持仓', f'{len(holdings)} holdings confirmed')}</strong>
-            <small>{preview or tr('暂无代码', 'No tickers')} · {tr('现金', 'Cash')} ¥{cash:,.0f}</small>
-          </span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.button(
-        tr("修改持仓", "Edit holdings"),
-        key="risk_edit_holdings",
-        type="secondary",
-        on_click=_set_risk_step,
-        args=(_STEP_HOLDINGS,),
-    )
+    with st.container(border=True):
+        info_col, update_col, refresh_col = st.columns(
+            [5.2, 1.25, 1.45], vertical_alignment="center"
+        )
+        with info_col:
+            st.markdown(
+                f"""
+                <div class="fs-risk-context" role="status">
+                  <span class="fs-risk-context__dot" aria-hidden="true"></span>
+                  <span class="fs-risk-context__copy">
+                    <strong>{tr(f'当前分析基于 {len(holdings)} 只持仓', f'Analysis based on {len(holdings)} holdings')}</strong>
+                    <small>{preview or tr('暂无代码', 'No tickers')} · {tr('现金', 'Cash')} ¥{cash:,.0f}</small>
+                  </span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with update_col:
+            st.button(
+                tr("更新持仓", "Update holdings"),
+                key="risk_update_holdings",
+                type="secondary",
+                use_container_width=True,
+                on_click=_set_risk_step,
+                args=(_STEP_HOLDINGS,),
+            )
+        with refresh_col:
+            refresh = st.button(
+                tr("重新分析", "Reanalyze"),
+                key="risk_reanalyze",
+                type="secondary",
+                use_container_width=True,
+            )
+    return refresh
 
 
 def _risk_score(report: dict) -> int:
@@ -289,19 +277,14 @@ def _render_account(report: dict):
 def _render_summary(report: dict):
     s = report["summary"]
     va = report["var_amounts"]
-    score = _risk_score(report)
-    level = report.get("risk_assessment", {}).get("level", "moderate")
-    level_labels = {
-        "low": tr("偏低", "Low"), "moderate": tr("中等", "Moderate"),
-        "high": tr("偏高", "High"), "very_high": tr("很高", "Very high"),
-    }
-    tone = "bid" if level == "low" else ("signal" if level == "moderate" else "ask")
     section_title(tr("你的关键风险数字", "Your key risk numbers"),
                   tr("按账户总资产计算", "BASED ON TOTAL ACCOUNT VALUE"))
     metric_grid([
-        {"label": tr("综合风险", "Overall risk"), "value": level_labels.get(level, level),
-         "delta": tr(f"{score}/100，分数越高风险越大", f"{score}/100, higher means riskier"),
-         "icon": "shield-alert", "tone": tone},
+        {"label": tr("组合年化波动", "Annualized volatility"),
+         "value": f"{s['annualized_volatility']:.1%}",
+         "delta": tr("反映历史价格起伏，不等于年化亏损",
+                     "Historical price variation, not annual loss"),
+         "icon": "activity", "tone": "signal"},
         {"label": tr("约 20 天一遇的损失线", "1-in-20-day loss threshold"),
          "value": f"¥{va['var95_amount']:,.0f}",
          "delta": tr("100 个交易日约有 5 天可能亏得更多",
@@ -902,8 +885,6 @@ def _render_investor_sources(report: dict):
     fig = px.bar(
         long_df, x=tr("占比", "Share"), y=tr("持仓", "Holding"),
         color=tr("类型", "Type"), orientation="h", barmode="group",
-        title=tr("哪些持仓的风险高于它的资金占比？",
-                 "Which holdings contribute more risk than capital?"),
         color_discrete_map={
             tr("风险贡献", "Share of total risk"): PLOTLY_COLORS["ask"],
             tr("资金占比", "Share of account value"): PLOTLY_COLORS["primary"],
@@ -911,7 +892,7 @@ def _render_investor_sources(report: dict):
     )
     _style_fig(fig, height=max(340, len(df) * 42), xaxis_tickformat=".0%",
                yaxis=dict(autorange="reversed", gridcolor=PLOTLY_COLORS["grid"]),
-               margin=dict(t=64, b=36, l=24, r=24))
+               margin=dict(t=44, b=36, l=24, r=24))
     show_plotly(fig)
     st.caption(tr(
         "红色明显高于蓝色，说明该持仓对组合波动的影响高于它占用的资金，是更值得优先检查的风险来源。",
@@ -1149,14 +1130,16 @@ def _render_history():
     except Exception as exc:
         st.error(tr(f"读取告警历史失败：{exc}", f"Unable to load alert history: {exc}"))
 
-    section_title(tr("VaR 历史走势", "VaR History"), "risk_metrics_daily")
+    section_title(tr("95% 日 VaR 历史走势", "95% Daily VaR history"),
+                  "risk_metrics_daily")
     try:
         hist = get("/risk/metrics/history", params={"metric": "var95_hist"})["history"]
         if len(hist) >= 2:
             df = pd.DataFrame(hist)
-            fig = px.line(df, x="date", y="value",
-                          title=tr("95% 日 VaR（历史法）", "95% Daily VaR (Historical)"),
-                          labels={"date": tr("日期", "Date"), "value": "VaR"})
+            fig = px.line(
+                df, x="date", y="value",
+                labels={"date": tr("日期", "Date"), "value": "VaR"},
+            )
             fig.update_traces(line_color=PLOTLY_COLORS["primary"])
             _style_fig(fig, height=320, yaxis_tickformat=".2%")
             show_plotly(fig)
@@ -1171,80 +1154,8 @@ def _render_history():
         st.error(tr(f"读取指标历史失败：{exc}", f"Unable to load metric history: {exc}"))
 
 
-def render(role: str | None = None):
-    """渲染统一风险页；保留 role 参数以兼容旧版 Panel 路由。"""
-    step = st.session_state.setdefault(_RISK_STEP_KEY, _STEP_HOLDINGS)
-    if step not in {_STEP_HOLDINGS, _STEP_REPORT}:
-        step = _STEP_HOLDINGS
-        st.session_state[_RISK_STEP_KEY] = step
-
-    page_header(
-        tr("给你的持仓做一次风险体检", "Run a risk check on your holdings"),
-        tr("输入股票和持有数量，看懂可能亏多少、风险来自哪里，以及应先关注什么。",
-           "Enter your stocks and quantities to understand potential losses, where risk comes from, and what to review first."),
-        eyebrow=tr("持仓 → 分析 → 行动", "HOLDINGS → ANALYSIS → ACTION"),
-        icon="shield-alert",
-        status=(tr("等待确认持仓", "AWAITING HOLDINGS")
-                if step == _STEP_HOLDINGS else tr("风险分析", "RISK ANALYSIS")),
-    )
-
-    _render_risk_steps(step)
-
-    if step == _STEP_HOLDINGS:
-        try:
-            if _portfolio_editor():
-                st.rerun()
-        except ApiError as exc:
-            empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
-        except Exception as exc:
-            empty_state(
-                tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
-                tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
-                   f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
-                icon="circle-alert",
-            )
-        return
-
-    try:
-        _render_confirmed_portfolio()
-    except ApiError as exc:
-        empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
-        return
-    except Exception as exc:
-        empty_state(
-            tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
-            tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
-               f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
-            icon="circle-alert",
-        )
-        return
-
-    if st.session_state.pop(_RISK_FLASH_KEY, False):
-        st.toast(tr("持仓已确认，风险报告已解锁", "Holdings confirmed. Risk report unlocked."),
-                 icon="✅")
-
-    section_title(tr("第 2 步：生成风险分析", "Step 2: Generate risk analysis"),
-                  tr("使用最新可用行情", "LATEST AVAILABLE MARKET DATA"))
-    cov_method = "ledoit_wolf"
-    if st.button(tr("用当前持仓重新分析", "Reanalyze current holdings"), type="secondary"):
-        st.cache_data.clear()
-
-    try:
-        with st.spinner(tr("正在分析你的持仓：估算下行损失、集中度与压力情景…",
-                           "Analyzing downside loss, concentration, and stress scenarios…")):
-            report = st.cache_data(ttl=600, show_spinner=False)(_load_report)(cov_method)
-    except ApiError as exc:
-        st.error(str(exc))
-        return
-    except Exception as exc:
-        empty_state(
-            tr("无法连接后端", "Unable to connect to backend"),
-            tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
-               f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
-            icon="circle-alert",
-        )
-        return
-
+def _render_report_body(report: dict) -> None:
+    """Render the report inside one replaceable host to avoid stale rerun tails."""
     source_labels = {
         "tushare": tr("tushare 真实行情", "Tushare live market data"),
         "akshare": tr("akshare 真实行情（前复权）", "AkShare live market data (forward-adjusted)"),
@@ -1280,8 +1191,11 @@ def render(role: str | None = None):
         ])
         with detail_tabs[0]:
             _render_risk_drivers(report)
-            section_title(tr("持仓风险贡献", "Holding risk contribution"),
-                          tr("风险贡献 vs 资金占比", "RISK VS CAPITAL"))
+            section_title(
+                tr("哪些持仓的风险贡献高于资金占比？",
+                   "Which holdings contribute more risk than capital?"),
+                tr("优先检查风险影响偏高的持仓", "REVIEW DISPROPORTIONATE RISK FIRST"),
+            )
             _render_investor_sources(report)
         with detail_tabs[1]:
             _render_curves(report)
@@ -1299,3 +1213,79 @@ def render(role: str | None = None):
             section_title(tr("持仓明细", "Holding details"), "POSITION BOOK")
             _render_holdings(report)
             _render_history()
+
+
+def render(role: str | None = None):
+    """渲染统一风险页；保留 role 参数以兼容旧版 Panel 路由。"""
+    step = st.session_state.setdefault(_RISK_STEP_KEY, _STEP_HOLDINGS)
+    if step not in {_STEP_HOLDINGS, _STEP_REPORT}:
+        step = _STEP_HOLDINGS
+        st.session_state[_RISK_STEP_KEY] = step
+
+    page_header(
+        tr("给你的持仓做一次风险体检", "Run a risk check on your holdings"),
+        tr("输入股票和持有数量，看懂可能亏多少、风险来自哪里，以及应先关注什么。",
+           "Enter your stocks and quantities to understand potential losses, where risk comes from, and what to review first."),
+        eyebrow=tr("持仓 → 分析 → 行动", "HOLDINGS → ANALYSIS → ACTION"),
+        icon="shield-alert",
+        status=(tr("等待确认持仓", "AWAITING HOLDINGS")
+                if step == _STEP_HOLDINGS else tr("风险报告", "RISK REPORT")),
+    )
+
+    if step == _STEP_HOLDINGS:
+        try:
+            if _portfolio_editor():
+                st.rerun()
+        except ApiError as exc:
+            empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
+        except Exception as exc:
+            empty_state(
+                tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
+                tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+                   f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+                icon="circle-alert",
+            )
+        return
+
+    try:
+        refresh_requested = _render_report_controls()
+    except ApiError as exc:
+        empty_state(tr("无法读取持仓", "Unable to load holdings"), str(exc), icon="circle-alert")
+        return
+    except Exception as exc:
+        empty_state(
+            tr("无法连接风险分析服务", "Unable to connect to risk analysis"),
+            tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+               f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+            icon="circle-alert",
+        )
+        return
+
+    if st.session_state.pop(_RISK_FLASH_KEY, False):
+        st.toast(tr("持仓已保存，正在生成风险报告", "Holdings saved. Generating the risk report."),
+                 icon="✅")
+
+    cov_method = "ledoit_wolf"
+    if refresh_requested:
+        st.cache_data.clear()
+
+    report_host = st.empty()
+    report_host.empty()
+    try:
+        with st.spinner(tr("正在分析你的持仓：估算下行损失、集中度与压力情景…",
+                           "Analyzing downside loss, concentration, and stress scenarios…")):
+            report = st.cache_data(ttl=600, show_spinner=False)(_load_report)(cov_method)
+    except ApiError as exc:
+        st.error(str(exc))
+        return
+    except Exception as exc:
+        empty_state(
+            tr("无法连接后端", "Unable to connect to backend"),
+            tr(f"请确认 FastAPI 已启动（uvicorn backend.main:app）。{exc}",
+               f"Confirm that FastAPI is running (uvicorn backend.main:app). {exc}"),
+            icon="circle-alert",
+        )
+        return
+
+    with report_host.container():
+        _render_report_body(report)

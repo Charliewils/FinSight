@@ -18,6 +18,7 @@ from frontend.ui import (
     plotly_layout,
     section_title,
     show_plotly,
+    ticker_bar,
 )
 from frontend.ui.components import PLOTLY_COLORS
 from frontend.ui.icons import lucide
@@ -343,30 +344,23 @@ def _detail_table(sectors: list[dict]) -> None:
 
 
 def render() -> None:
+    page_header(
+        tr("市场概览", "Market Overview"),
+        tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
+           "Read the session through direction, rotation, and catalysts."),
+        eyebrow=tr("Panel · A股雷达", "Panel · A-share radar"),
+        icon="radar",
+        status=tr("市场雷达", "MARKET RADAR"),
+    )
+
     loading_slot = st.empty()
     with loading_slot.container():
-        page_header(
-            tr("市场概览", "Market Overview"),
-            tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
-               "Read the session through direction, rotation, and catalysts."),
-            eyebrow=tr("Panel · A股雷达", "Panel · A-share radar"),
-            icon="radar",
-            status=tr("行情同步中", "SYNCING"),
-        )
         _loading_shell()
 
     try:
         data = get("/market/overview", timeout=35)
     except Exception as exc:
         loading_slot.empty()
-        page_header(
-            tr("市场概览", "Market Overview"),
-            tr("A 股指数、行业温度与实时资讯的一屏雷达。",
-               "A one-screen radar for A-share indices, sectors, and live news."),
-            eyebrow="Panel · Market radar",
-            icon="radar",
-            status=None,
-        )
         empty_state(
             tr("市场数据暂时不可用", "Market data unavailable"),
             tr(f"请确认后端已启动：{exc}", f"Make sure the API is running: {exc}"),
@@ -377,17 +371,10 @@ def render() -> None:
     loading_slot.empty()
     status_key = str(data.get("market_status") or "closed")
     status = tr(*_STATUS_LABELS.get(status_key, _STATUS_LABELS["closed"]))
-    page_header(
-        tr("市场概览", "Market Overview"),
-        tr("读懂今天：指数定方向，行业看结构，新闻找催化。",
-           "Read the session through direction, rotation, and catalysts."),
-        eyebrow=tr(
-            f"Panel · A股雷达 · {_format_as_of(data.get('as_of'))}",
-            f"Panel · A-share radar · {_format_as_of(data.get('as_of'))}",
-        ),
-        icon="radar",
-        status=status,
-    )
+    ticker_bar([
+        (tr("市场状态", "STATUS"), status),
+        (tr("数据时间", "AS OF"), _format_as_of(data.get("as_of"))),
+    ])
 
     if data.get("is_fallback"):
         alert_row(
