@@ -44,6 +44,11 @@ def _section_label(zh: str, en: str) -> None:
 
 def _open_panel(page_name: str) -> None:
     """Apply navigation state before Streamlit redraws the selected page."""
+    if st.session_state.get("_fs_page") != page_name:
+        # The first rerun is intentionally a lightweight transition run.  It
+        # lets Streamlit retire every stale element from the previous page
+        # before the destination starts a potentially slow API request.
+        st.session_state["_fs_page_transition"] = page_name
     st.session_state["_fs_module"] = "panel"
     st.session_state["_fs_page"] = page_name
 

@@ -6,7 +6,7 @@ from html import escape
 from urllib.parse import urlparse
 
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.api_client import get
@@ -174,47 +174,61 @@ def _sector_treemap(sectors: list[dict]) -> None:
     frame["上涨家数"] = frame["advancers"]
     frame["下跌家数"] = frame["decliners"]
     frame["净流入"] = frame["net_inflow"].map(_format_amount)
-    fig = px.treemap(
-        frame,
-        path=["行业"],
-        values="size",
-        color="涨跌幅",
-        color_continuous_scale=[
-            [0.0, "#DC2626"],
-            [0.42, "#FEE2E2"],
-            [0.5, "#F8FAFC"],
-            [0.58, "#DCFCE7"],
-            [1.0, "#16A34A"],
-        ],
-        color_continuous_midpoint=0,
-        custom_data=["涨跌幅", "上涨家数", "下跌家数", "净流入"],
-    )
-    fig.data[0].labels = [
-        "" if label in (None, "undefined") else label
-        for label in fig.data[0].labels
-    ]
-    fig.update_traces(
-        texttemplate="<b>%{label}</b><br>%{customdata[0]:+.2f}%",
-        hovertemplate=(
+    changes = frame["涨跌幅"].tolist()
+    color_bound = max([abs(value) for value in changes] + [0.1])
+    hover = (
             "<b>%{label}</b><br>"
             f"{tr('涨跌幅', 'Change')}: %{{customdata[0]:+.2f}}%<br>"
             f"{tr('上涨 / 下跌', 'Advancers / decliners')}: "
             "%{customdata[1]} / %{customdata[2]}<br>"
             f"{tr('主力净流入', 'Net inflow')}: %{{customdata[3]}}<extra></extra>"
-        ),
-        marker=dict(line=dict(width=2, color="#FFFFFF")),
+    )
+    custom_rows = frame[["涨跌幅", "上涨家数", "下跌家数", "净流入"]].values.tolist()
+    fig = go.Figure(
+        go.Treemap(
+            ids=["market-root"] + [f"sector-{index}" for index in frame.index],
+            labels=[""] + frame["行业"].astype(str).tolist(),
+            parents=[""] + ["market-root"] * len(frame),
+            values=[float(frame["size"].sum())] + frame["size"].astype(float).tolist(),
+            branchvalues="total",
+            customdata=[[0, 0, 0, "—"]] + custom_rows,
+            text=[""] + [
+                f"<b>{escape(str(name))}</b><br>{change:+.2f}%"
+                for name, change in zip(frame["行业"], changes)
+            ],
+            texttemplate="%{text}",
+            hovertemplate=["<extra></extra>"] + [hover] * len(frame),
+            marker=dict(
+                colors=[0] + changes,
+                colorscale=[
+                    [0.0, "#DC2626"],
+                    [0.42, "#FEE2E2"],
+                    [0.5, "#F8FAFC"],
+                    [0.58, "#DCFCE7"],
+                    [1.0, "#16A34A"],
+                ],
+                cmin=-color_bound,
+                cmax=color_bound,
+                cmid=0,
+                colorbar=dict(
+                    title=tr("涨跌 %", "Change %"),
+                    thickness=10,
+                    len=0.72,
+                    tickfont=dict(size=10),
+                ),
+                line=dict(width=2, color="#FFFFFF"),
+            ),
+            root=dict(color="#FFFFFF"),
+            pathbar=dict(visible=False),
+        )
+    )
+    fig.update_traces(
         textfont=dict(family="Inter, sans-serif", size=13),
-        root_color="#FFFFFF",
     )
     layout = plotly_layout(height=510)
     layout.update(
+        title=dict(text=""),
         margin=dict(t=8, b=8, l=8, r=8),
-        coloraxis_colorbar=dict(
-            title=tr("涨跌 %", "Change %"),
-            thickness=10,
-            len=0.72,
-            tickfont=dict(size=10),
-        ),
     )
     fig.update_layout(**layout)
     show_plotly(fig)

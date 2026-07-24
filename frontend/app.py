@@ -28,6 +28,35 @@ PANEL_PAGES = {
     "risk_management": None,
 }
 
+PAGE_LABELS = {
+    "market_overview": "市场概览",
+    "daily_alpha": "每日 Alpha 推荐",
+    "model_compare": "模型对比",
+    "risk_management": "组合风险管理",
+}
+
+
+@st.fragment(run_every=0.2)
+def _page_transition(page_name: str) -> None:
+    """Finish one lightweight run before starting the destination page."""
+    st.markdown(
+        f"""
+        <section class="fs-page-transition" role="status" aria-live="polite">
+          <span class="fs-page-transition__mark"></span>
+          <div>
+            <strong>正在打开{PAGE_LABELS.get(page_name, '页面')}</strong>
+            <small>正在准备最新内容…</small>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.session_state.get("_fs_page_transition_cycle") == page_name:
+        st.session_state["_fs_page_transition_ready"] = page_name
+        st.session_state.pop("_fs_page_transition_cycle", None)
+        st.rerun(scope="app")
+    st.session_state["_fs_page_transition_cycle"] = page_name
+
 _, page_name = side_nav(
     modules=MODULES,
     panel_pages=list(PANEL_PAGES),
@@ -37,11 +66,24 @@ _, page_name = side_nav(
 
 page_name = page_name if page_name in PANEL_PAGES else "risk_management"
 
-# Mount every view into the same replaceable host. Clearing the host before a
-# slow API call starts prevents the previous page's remaining elements from
-# lingering underneath the new page's loading state.
+# Streamlit only removes stale elements when a script run finishes.  Rendering
+# the destination and then waiting on its API therefore leaves the previous
+# page visible below the new skeleton.  A deliberately tiny transition run
+# completes first, clears that stale DOM, and immediately starts the real run.
 page_host = st.empty()
 page_host.empty()
+transition_page = st.session_state.get("_fs_page_transition")
+if transition_page == page_name:
+    if st.session_state.get("_fs_page_transition_ready") == page_name:
+        st.session_state.pop("_fs_page_transition", None)
+        st.session_state.pop("_fs_page_transition_ready", None)
+    else:
+        with page_host.container():
+            _page_transition(page_name)
+        # This run must end normally so Streamlit removes every stale element.
+        # The scheduled fragment above starts the destination on the next run.
+        st.stop()
+
 with page_host.container():
     if page_name == "risk_management":
         risk_management.render()

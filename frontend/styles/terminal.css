@@ -1462,6 +1462,33 @@ div[data-testid="stProgressBar"] > div > div {
 }
 
 /* —— Market overview: A-share market radar —— */
+.fs-page-transition {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 112px;
+  padding: 22px 24px;
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius);
+  background: var(--fs-card);
+  box-shadow: var(--fs-shadow);
+}
+
+.fs-page-transition__mark {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(37, 99, 235, .16);
+  border-top-color: var(--fs-primary);
+  border-radius: 50%;
+  animation: fs-page-spin .8s linear infinite;
+}
+
+@keyframes fs-page-spin { to { transform: rotate(360deg); } }
+
+.fs-page-transition > div { display: flex; flex-direction: column; gap: 3px; }
+.fs-page-transition strong { color: var(--fs-ink); font-size: 15px; }
+.fs-page-transition small { color: var(--fs-mute); font-size: 12px; }
+
 .mo-loading {
   position: relative;
   overflow: hidden;
@@ -1933,6 +1960,7 @@ div[data-testid="stProgressBar"] > div > div {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fs-page-transition__mark,
   .mo-loading::after,
   .mo-loading__pulse { animation: none !important; }
 }
