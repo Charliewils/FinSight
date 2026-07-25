@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
 
+from frontend.i18n import tr
 from frontend.ui.components import apply_theme
 from frontend.ui.desk_pet import render_desk_pet
 from frontend.ui.nav import side_nav
@@ -31,24 +32,25 @@ PANEL_PAGES = {
 }
 
 PAGE_LABELS = {
-    "market_overview": "市场概览",
-    "daily_alpha": "每日 Alpha 推荐",
-    "model_compare": "模型对比",
-    "risk_management": "组合风险管理",
-    "ai_analyst": "Anya助手",
+    "market_overview": ("市场概览", "Market Overview"),
+    "daily_alpha": ("每日 Alpha 推荐", "Daily Stock Recommendations"),
+    "model_compare": ("模型对比", "Model Arena"),
+    "risk_management": ("组合风险管理", "Portfolio Risk Check"),
+    "ai_analyst": ("Anya助手", "Ning Agent"),
 }
 
 
 @st.fragment(run_every=0.2)
 def _page_transition(page_name: str) -> None:
     """Finish one lightweight run before starting the destination page."""
+    page_label = tr(*PAGE_LABELS.get(page_name, ("页面", "page")))
     st.markdown(
         f"""
         <section class="fs-page-transition" role="status" aria-live="polite">
           <span class="fs-page-transition__mark"></span>
           <div>
-            <strong>正在打开{PAGE_LABELS.get(page_name, '页面')}</strong>
-            <small>正在准备最新内容…</small>
+            <strong>{tr('正在打开', 'Opening ')}{page_label}</strong>
+            <small>{tr('正在准备最新内容…', 'Preparing the latest content…')}</small>
           </div>
         </section>
         """,
