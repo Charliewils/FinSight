@@ -4,8 +4,8 @@ import streamlit as st
 
 from frontend.i18n import tr
 from frontend.ui import alert_row, page_header
-from frontend.ui.agent_context import context_caption, get_agent_context
 from frontend.ui.agent_stream import stream_chat_events
+from frontend.ui.chat_avatars import chat_avatar
 from frontend.ui.chat_render import ThinkingPanel, normalize_message, render_assistant_message
 from frontend.ui.desk_pet import push_pet_mood
 
@@ -41,15 +41,10 @@ def render() -> None:
     st.session_state.setdefault("_fs_chat_pending", None)
     st.session_state.setdefault("_fs_chat_stream", None)
 
-    ctx = get_agent_context()
-    cap = context_caption(ctx)
-    if cap:
-        st.info(cap)
-    else:
-        st.caption(tr(
-            "提示：先打开「每日 Alpha / 组合风险 / 模型对比」再来问「这只为什么上榜」，会带上页面上下文。",
-            "Tip: open Alpha / Risk / Model pages first so “why this name?” has page context.",
-        ))
+    st.caption(tr(
+        "可问：今日推荐、组合风险、术语大白话、股票新闻、模型对比。",
+        "Ask about picks, risk, terms, news, or model compare.",
+    ))
 
     # 与桌宠弹窗可能同屏，控件 key 必须唯一；档位值统一写回 _fs_llm_profile。
     st.session_state.setdefault("_fs_llm_profile", "chat")
@@ -85,7 +80,7 @@ def render() -> None:
 
     for i, raw in enumerate(st.session_state.chat_history):
         msg = normalize_message(raw)
-        with st.chat_message(msg["role"], avatar="🐱" if msg["role"] == "assistant" else "🧑"):
+        with st.chat_message(msg["role"], avatar=chat_avatar(msg["role"])):
             if msg["role"] == "assistant":
                 is_latest = (
                     stream_payload is not None
@@ -111,11 +106,10 @@ def _append_exchange(question: str) -> None:
         {"role": normalize_message(m)["role"], "content": normalize_message(m)["content"]}
         for m in st.session_state.chat_history[:-1]
     ][-8:]
-    ctx = get_agent_context()
     profile = st.session_state.get("_fs_llm_profile") or "chat"
     pet_slot = st.empty()
     push_pet_mood("thinking", pet_slot)
-    panel = ThinkingPanel(context_note=context_caption(ctx) if ctx else None)
+    panel = ThinkingPanel()
 
     answer = ""
     cards: list = []
@@ -126,7 +120,7 @@ def _append_exchange(question: str) -> None:
     mood_final = "happy"
     try:
         for event in stream_chat_events(
-            question, history=history, page_context=ctx, llm_profile=profile
+            question, history=history, page_context=None, llm_profile=profile
         ):
             etype = event.get("event")
             if etype == "thinking":

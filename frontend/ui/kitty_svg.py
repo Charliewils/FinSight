@@ -139,6 +139,13 @@ KITTY_SVG_CSS = """
   .fs-kitty__spark { display: none; }
   .fs-kitty__shell[data-mood="idle"] .fs-kitty__eyes--idle,
   .fs-kitty__shell[data-mood="idle"] .fs-kitty__mouth--idle { display: inline; }
+  .fs-kitty__shell[data-mood="idle"] .fs-kitty__blush {
+    animation: fsKittyBlush 3.2s ease-in-out infinite;
+  }
+  @keyframes fsKittyBlush {
+    0%, 100% { opacity: 0.28; }
+    50% { opacity: 0.42; }
+  }
   .fs-kitty__shell[data-mood="thinking"] .fs-kitty__eyes--thinking,
   .fs-kitty__shell[data-mood="thinking"] .fs-kitty__mouth--thinking,
   .fs-kitty__shell[data-mood="thinking"] .fs-kitty__dots { display: inline; }

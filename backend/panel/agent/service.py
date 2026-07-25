@@ -71,40 +71,20 @@ def _extract_company_guess(text: str) -> str | None:
     return None
 
 
-def _focus_from_context(page_context: dict | None) -> str | None:
-    ctx = page_context or {}
-    focus = ctx.get("focus_symbol") or ctx.get("focus_ts_code")
-    if focus:
-        return str(focus)
-    picks = ctx.get("top_picks") or []
-    if picks and isinstance(picks[0], dict) and picks[0].get("ts_code"):
-        return str(picks[0]["ts_code"])
-    holdings = ctx.get("holdings") or []
-    if holdings and isinstance(holdings[0], dict) and holdings[0].get("ts_code"):
-        return str(holdings[0]["ts_code"])
-    return None
-
-
 def plan_tools(question: str, page_context: dict | None = None) -> list[tuple[str, dict]]:
-    """确定性工具规划（最多 3 个），可感知当前页上下文。"""
+    """确定性工具规划（最多 3 个）；不依赖当前浏览页面。"""
     q = (question or "").strip()
     ql = q.lower()
-    ctx = page_context or {}
+    # page_context 保留入参兼容，但规划与回答均不结合当前页
+    _ = page_context
     calls: list[tuple[str, dict]] = []
-    model_id = ctx.get("model_id")
 
     term = _match_glossary(q)
     if term and any(k in q for k in ("什么", "啥", "解释", "意思", "白话", "术语")):
         calls.append(("explain_term", {"term": term}))
 
     codes = _extract_codes(q)
-    # 指代：「这只为什么上榜」→ 用当前页焦点/Top1
     deixis = any(k in q for k in ("这只", "这支", "该股", "上榜", "为什么推荐", "为啥推荐", "为啥上榜", "为什么上榜"))
-    if not codes and deixis:
-        focus = _focus_from_context(ctx)
-        if focus:
-            extracted = _extract_codes(str(focus))
-            codes = extracted or [str(focus).split(".")[0]]
 
     wants_news = any(k in q for k in ("新闻", "公告", "消息", "舆情", "报道"))
     if wants_news:
@@ -119,19 +99,13 @@ def plan_tools(question: str, page_context: dict | None = None) -> list[tuple[st
 
     if any(k in q for k in ("推荐", "今日alpha", "今天推荐", "daily", "top", "选股", "榜单", "短名单")) \
             or ("今天" in q and "股票" in q):
-        args: dict[str, Any] = {"top_k": 5}
-        if model_id:
-            args["model_id"] = model_id
-        calls.append(("get_daily_picks", args))
+        calls.append(("get_daily_picks", {"top_k": 5}))
 
     if codes and (
         any(k in q for k in ("为什么", "解释", "特征", "排名", "分数", "怎么样", "上榜"))
         or deixis
     ):
-        args = {"ts_code": codes[0]}
-        if model_id:
-            args["model_id"] = model_id
-        calls.append(("explain_prediction", args))
+        calls.append(("explain_prediction", {"ts_code": codes[0]}))
 
     if any(k in ql for k in ("模型对比", "arena", "哪个模型", "模型表现")) \
             or ("模型" in q and any(k in q for k in ("对比", "比较", "谁强", "指标", "最好"))):
@@ -151,20 +125,9 @@ def plan_tools(question: str, page_context: dict | None = None) -> list[tuple[st
             if len(q) <= 24 or "是什么" in q:
                 calls.insert(0, ("explain_term", {"term": term}))
 
-    # 页面默认：说不清时优先当前页能力
+    # 说不清意图时走通用今日推荐，不按当前浏览页推断
     if not calls:
-        page = ctx.get("page")
-        if page == "risk_management":
-            calls.append(("analyze_portfolio_risk", {}))
-        elif page == "model_compare":
-            calls.append(("compare_models", {}))
-        elif page == "daily_alpha":
-            args = {"top_k": 5}
-            if model_id:
-                args["model_id"] = model_id
-            calls.append(("get_daily_picks", args))
-        else:
-            calls.append(("get_daily_picks", {"top_k": 5}))
+        calls.append(("get_daily_picks", {"top_k": 5}))
 
     seen: set[str] = set()
     uniq: list[tuple[str, dict]] = []
@@ -251,9 +214,7 @@ def compose_answer(
 ) -> str:
     """无 LLM 时的助手口吻汇总（比纯报告更口语）。"""
     parts: list[str] = []
-    ctx = page_context or {}
-    if ctx.get("page"):
-        parts.append(f"我结合了你当前在看的「{ctx.get('page')}」页面来答。")
+    # 不结合「当前在看页面」作答，避免出现「我结合了你当前在看的 xxx 页面」类表述
 
     used = []
     for step in tool_trace:
@@ -379,7 +340,7 @@ def _llm_chat(
         "解释术语必须大白话；提到新闻必须写发布时间与类别"
         "（公司公告/媒体报道/市场传闻），不能把旧新闻说成今天。"
         "pred_return_5d 只是展示映射，不是真实收益承诺。"
-        "若用户说「这只/上榜」且 page_context 里有焦点股票，就按该股票答。"
+        "不要提及或猜测用户当前在看哪个页面；只根据问题与工具证据回答。"
         "结构：先一句结论，再 2～4 条依据（含 as_of/来源），最后提醒限制。"
         f"末尾加：{_DISCLAIMER}"
         "不要输出大段 JSON；不要重复罗列全部原始字段。"
@@ -389,7 +350,6 @@ def _llm_chat(
 
     payload = {
         "question": question,
-        "page_context": page_context or {},
         "evidence": evidence,
         "recent_history": (history or [])[-6:],
     }
@@ -435,13 +395,13 @@ def _finalize(
     llm_profile: str | None = None,
 ) -> dict[str, Any]:
     engine = "rules"
-    answer = compose_answer(question, tool_trace, page_context=page_context)
+    answer = compose_answer(question, tool_trace, page_context=None)
     llm_meta: dict[str, Any] = {"llm_enabled": _llm_enabled()}
     if _llm_enabled():
         llm_answer, llm_meta = _llm_chat(
             question,
             tool_trace,
-            page_context=page_context,
+            page_context=None,
             history=history,
             llm_profile=llm_profile,
         )
@@ -467,7 +427,7 @@ def _finalize(
         "cards": cards,
         "engine": engine,
         "disclaimer": _DISCLAIMER,
-        "page_context_used": bool(page_context),
+        "page_context_used": False,
         "available_tools": [t["name"] for t in TOOL_SPECS],
         "llm_enabled": _llm_enabled(),
         "llm_profile": llm_meta.get("llm_profile") or profile,

@@ -8,8 +8,8 @@ import streamlit.components.v1 as components
 
 from frontend.api_client import API_BASE
 from frontend.i18n import tr
-from frontend.ui.agent_context import context_caption, get_agent_context
 from frontend.ui.agent_stream import stream_chat_events
+from frontend.ui.chat_avatars import chat_avatar
 from frontend.ui.chat_render import ThinkingPanel, normalize_message, render_assistant_message
 from frontend.ui.kitty_svg import KITTY_SVG, KITTY_SVG_CSS
 from frontend.ui.pet_signals import pop_pending_notification
@@ -40,7 +40,7 @@ _KITTY_PARENT_CSS = """
 }
 #fs-terminal-kitty .fs-kitty__shell {
   position: relative !important;
-  filter: drop-shadow(0 6px 12px rgba(244, 114, 182, 0.28));
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.14));
 }
 #fs-terminal-kitty .fs-kitty__crt {
   position: relative !important;
@@ -51,12 +51,49 @@ _KITTY_PARENT_CSS = """
   align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
-  background: linear-gradient(165deg, #fff7fb 0%, #ffe4ef 48%, #fecdd3 100%);
-  border: 1px solid #fda4af;
+  background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 52%, #e2e8f0 100%);
+  border: 1px solid #cbd5e1;
   border-radius: 50% !important;
   padding: 5px !important;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
-  animation: fsKittyBob 2.8s ease-in-out infinite;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.75);
+  animation: fsKittyBob 2.4s ease-in-out infinite;
+  transform-origin: 50% 70%;
+}
+/* 待机小动作：盖过默认 bob */
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="tilt"] .fs-kitty__crt {
+  animation: fsKittyFidgetTilt 0.85s ease-in-out !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="bounce"] .fs-kitty__crt {
+  animation: fsKittyFidgetBounce 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="nod"] .fs-kitty__crt {
+  animation: fsKittyFidgetNod 0.75s ease-in-out !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="sway"] .fs-kitty__crt {
+  animation: fsKittyFidgetSway 1s ease-in-out !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="peek"] .fs-kitty__crt {
+  animation: fsKittyFidgetPeek 0.9s ease-in-out !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="sparkle"] .fs-kitty__crt {
+  animation: fsKittyFidgetSparkle 0.85s ease !important;
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="stretch"] .fs-kitty__crt {
+  animation: fsKittyFidgetStretch 0.95s ease-in-out !important;
+}
+#fs-terminal-kitty .fs-kitty__heart {
+  position: absolute !important;
+  z-index: 6 !important;
+  top: 8px !important;
+  right: 10px !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  opacity: 0;
+  pointer-events: none !important;
+  filter: drop-shadow(0 1px 2px rgba(244, 114, 182, 0.35));
+}
+#fs-terminal-kitty .fs-kitty__shell[data-fidget="sparkle"] .fs-kitty__heart {
+  animation: fsKittyHeartPop 0.9s ease forwards !important;
 }
 #fs-terminal-kitty .fs-kitty__sprite,
 #fs-terminal-kitty .fs-kitty__svg {
@@ -90,8 +127,8 @@ _KITTY_PARENT_CSS = """
   width: max-content !important;
   max-width: 200px !important;
   background: #fff;
-  color: #9f1239;
-  border: 1px solid #fecdd3;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
   padding: 3px 8px;
   font-size: 11px;
@@ -113,8 +150,61 @@ _KITTY_PARENT_CSS = """
 #fs-terminal-kitty .fs-kitty__zzz { display: none; }
 #fs-terminal-kitty .fs-kitty__typing-dots { display: none; }
 @keyframes fsKittyBob {
-  0%,100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-3px) rotate(-1.2deg); }
+  70% { transform: translateY(-1px) rotate(1deg); }
+}
+@keyframes fsKittyFidgetTilt {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-10deg) translateY(-2px); }
+  55% { transform: rotate(8deg) translateY(-1px); }
+  75% { transform: rotate(-4deg) translateY(0); }
+}
+@keyframes fsKittyFidgetBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-12px) scale(1.05); }
+  55% { transform: translateY(2px) scale(0.97); }
+  70% { transform: translateY(-4px) scale(1.02); }
+}
+@keyframes fsKittyFidgetNod {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(5px); }
+  40% { transform: translateY(-3px); }
+  60% { transform: translateY(4px); }
+  80% { transform: translateY(-1px); }
+}
+@keyframes fsKittyFidgetSway {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  20% { transform: rotate(-7deg) translateX(-3px); }
+  50% { transform: rotate(7deg) translateX(3px); }
+  80% { transform: rotate(-3deg) translateX(-1px); }
+}
+@keyframes fsKittyFidgetPeek {
+  0%, 100% { transform: translateX(0) scale(1); }
+  30% { transform: translateX(-6px) scale(1.04) rotate(-3deg); }
+  60% { transform: translateX(5px) scale(1.04) rotate(3deg); }
+}
+@keyframes fsKittyFidgetSparkle {
+  0% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.1) rotate(-4deg); }
+  55% { transform: scale(1.06) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes fsKittyFidgetStretch {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
+  35% { transform: scaleY(1.08) scaleX(0.94) translateY(-4px); }
+  55% { transform: scaleY(0.94) scaleX(1.05) translateY(2px); }
+}
+@keyframes fsKittyHeartPop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.4); }
+  35% { opacity: 1; transform: translateY(-2px) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fs-terminal-kitty .fs-kitty__crt,
+  #fs-terminal-kitty .fs-kitty__heart {
+    animation: none !important;
+  }
 }
 """
 
@@ -165,89 +255,74 @@ def _ask_agent(prompt: str) -> dict:
     history = _history_for_api(st.session_state.get("_fs_pet_chat") or [])
     if history and history[-1]["role"] == "user" and history[-1]["content"] == prompt:
         history = history[:-1]
-    ctx = get_agent_context()
     profile = st.session_state.get("_fs_llm_profile") or "chat"
-    pet_slot = st.empty()
-    push_pet_mood("thinking", pet_slot)
+    # 弹窗内不要注入桌宠 iframe（会撑破竖框）；只更新 session 情绪
+    push_pet_mood("thinking")
+    panel = ThinkingPanel(compact=True)
 
-    with st.status(tr("思考中…", "Kitty is thinking…"), expanded=True) as status:
-        status.write(tr("解析问题 / 读取当前页上下文", "Parse question / page context"))
-        if ctx:
-            status.write(context_caption(ctx))
-        status.write(
-            tr(
-                f"模型档位：{profile}（chat=快 / reasoner=强推理）",
-                f"LLM profile: {profile}",
-            )
-        )
-        answer = ""
-        cards: list = []
-        tools: list = []
-        engine = "rules"
-        llm_profile_used = None
-        llm_model_used = None
-        mood_final = "happy"
-        try:
-            for event in stream_chat_events(
-                prompt, history=history, page_context=ctx, llm_profile=profile
-            ):
-                etype = event.get("event")
-                if etype == "thinking":
-                    push_pet_mood("thinking", pet_slot)
-                    status.write(event.get("message") or "…")
-                elif etype == "tool_start":
-                    push_pet_mood("thinking", pet_slot)
-                    status.write(tr(f"正在调用 {event.get('tool')}…", f"Calling {event.get('tool')}…"))
-                elif etype == "tool_done":
-                    status.write(
-                        tr(
-                            f"{event.get('tool')} 完成（{event.get('status')}）",
-                            f"{event.get('tool')} done ({event.get('status')})",
-                        )
-                    )
-                elif etype == "token":
-                    push_pet_mood("typing", pet_slot)
-                    answer += event.get("delta") or ""
-                elif etype == "done":
-                    answer = event.get("answer") or answer
-                    cards = event.get("cards") or []
-                    tools = event.get("tools_used") or []
-                    engine = event.get("engine") or "rules"
-                    llm_profile_used = event.get("llm_profile")
-                    llm_model_used = event.get("llm_model")
-                    mood_final = event.get("mood") or "happy"
-                elif etype == "error":
-                    raise RuntimeError(event.get("error") or "unknown stream error")
+    answer = ""
+    cards: list = []
+    tools: list = []
+    engine = "rules"
+    llm_profile_used = None
+    llm_model_used = None
+    mood_final = "happy"
+    try:
+        for event in stream_chat_events(
+            prompt, history=history, page_context=None, llm_profile=profile
+        ):
+            etype = event.get("event")
+            if etype == "thinking":
+                push_pet_mood("thinking")
+                panel.on_thinking(event.get("message"))
+            elif etype == "tool_start":
+                push_pet_mood("thinking")
+                panel.on_tool_start(event.get("tool"))
+            elif etype == "tool_done":
+                panel.on_tool_done(event.get("tool"), event.get("status"))
+            elif etype == "token":
+                push_pet_mood("typing")
+                panel.on_typing()
+                answer += event.get("delta") or ""
+            elif etype == "done":
+                answer = event.get("answer") or answer
+                cards = event.get("cards") or []
+                tools = event.get("tools_used") or []
+                engine = event.get("engine") or "rules"
+                llm_profile_used = event.get("llm_profile")
+                llm_model_used = event.get("llm_model")
+                mood_final = event.get("mood") or "happy"
+            elif etype == "error":
+                raise RuntimeError(event.get("error") or "unknown stream error")
 
-            if tools:
-                status.write(tr(f"已调用：{', '.join(tools)}", f"Used: {', '.join(tools)}"))
-            status.write(
-                tr(
-                    f"引擎 {engine} · {llm_model_used or profile}",
-                    f"engine {engine} · {llm_model_used or profile}",
-                )
-            )
-            status.update(label=tr("完成", "Done"), state="complete")
-            push_pet_mood(mood_final, pet_slot)
-            return {
-                "role": "assistant",
-                "content": answer or tr("没有查到。", "No data."),
-                "cards": cards,
-                "tools_used": tools,
-                "engine": engine,
-                "llm_profile": llm_profile_used,
-                "llm_model": llm_model_used,
-            }
-        except Exception as exc:
-            status.update(label=tr("出错了", "Failed"), state="error")
-            push_pet_mood("confused", pet_slot)
-            return {
-                "role": "assistant",
-                "content": tr(f"后端异常：{exc}", f"Backend error: {exc}"),
-                "cards": [],
-                "tools_used": [],
-                "engine": "error",
-            }
+        panel.on_done(engine=engine, model=llm_model_used or profile)
+        push_pet_mood(mood_final)
+        return {
+            "role": "assistant",
+            "content": answer or tr("没有查到。", "No data."),
+            "cards": cards,
+            "tools_used": tools,
+            "engine": engine,
+            "llm_profile": llm_profile_used,
+            "llm_model": llm_model_used,
+        }
+    except Exception as exc:
+        err = tr(f"后端异常：{exc}", f"Backend error: {exc}")
+        panel.on_error(err)
+        push_pet_mood("confused")
+        return {
+            "role": "assistant",
+            "content": err,
+            "cards": [],
+            "tools_used": [],
+            "engine": "error",
+        }
+
+
+def _dialog_rerun() -> None:
+    """弹窗内重跑：只刷 dialog fragment，避免整页 rerun 关掉弹窗。"""
+    _keep_dialog_open()
+    st.rerun(scope="fragment")
 
 
 # 在 parent 页面执行的拖拽/点击运行时（不能放在 components.html 的 iframe 里：
@@ -722,10 +797,17 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
 
           let el = doc.getElementById(ID);
           // 旧版脚本可能还挂着「自动缩角」定时器；尺寸大改版时直接重建，避免缩到角落/消失
-          if (el && (el.dataset.fsPetVer !== "10" || el._fsCompactTimer)) {
+          if (el && (el.dataset.fsPetVer !== "11" || el._fsCompactTimer)) {
             try {
               if (typeof el._fsUnbindDrag === "function") el._fsUnbindDrag();
-              if (el._fsBlinkTimer) win.clearInterval(el._fsBlinkTimer);
+              if (el._fsBlinkTimer) {
+                win.clearTimeout(el._fsBlinkTimer);
+                win.clearInterval(el._fsBlinkTimer);
+              }
+              if (el._fsFidgetTimer) {
+                win.clearTimeout(el._fsFidgetTimer);
+                win.clearInterval(el._fsFidgetTimer);
+              }
               if (el._fsTipTimer) win.clearInterval(el._fsTipTimer);
               if (el._fsCompactTimer) win.clearInterval(el._fsCompactTimer);
               if (el._fsIdleTimer) win.clearInterval(el._fsIdleTimer);
@@ -737,7 +819,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           if (!el) {
             el = doc.createElement("div");
             el.id = ID;
-            el.dataset.fsPetVer = "10";
+            el.dataset.fsPetVer = "11";
             el.innerHTML = `
               <div class="fs-kitty__shell" title="${hint}" data-art="svg">
                 <div class="fs-kitty__crt">
@@ -745,6 +827,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
                   <div class="fs-kitty__avatar">${kittySvg}</div>
                   <div class="fs-kitty__zzz">Zzz</div>
                   <div class="fs-kitty__typing-dots"><span></span><span></span><span></span></div>
+                  <div class="fs-kitty__heart" aria-hidden="true">♥</div>
                   <div class="fs-kitty__tag"></div>
                 </div>
                 <div class="fs-kitty__bubble" data-mode="hint">${hint}</div>
@@ -765,19 +848,91 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             });
             doc.body.appendChild(el);
 
-            el._fsBlinkTimer = win.setInterval(() => {
-              if ((el._fsIsDragging && el._fsIsDragging()) || dialogOpen()) return;
-              const shell = el.querySelector(".fs-kitty__shell");
-              if (!shell || shell.getAttribute("data-mood") !== "idle") return;
-              shell.setAttribute("data-blink", "1");
-              applyArt(shell, "idle");
+            // 眨眼更勤：约 1.6–2.4s 一次（比原先 4.2s 更有生气）
+            const scheduleBlink = () => {
+              const delay = 1600 + Math.floor(Math.random() * 800);
+              el._fsBlinkTimer = win.setTimeout(() => {
+                if (!((el._fsIsDragging && el._fsIsDragging()) || dialogOpen())) {
+                  const shell = el.querySelector(".fs-kitty__shell");
+                  // 小动作进行中不抢眨眼
+                  if (
+                    shell &&
+                    shell.getAttribute("data-mood") === "idle" &&
+                    !shell.getAttribute("data-fidget")
+                  ) {
+                    shell.setAttribute("data-blink", "1");
+                    applyArt(shell, "idle");
+                    win.setTimeout(() => {
+                      if (shell.getAttribute("data-mood") === "idle") {
+                        shell.removeAttribute("data-blink");
+                        applyArt(shell, "idle");
+                      }
+                    }, 140);
+                  }
+                }
+                scheduleBlink();
+              }, delay);
+            };
+            scheduleBlink();
+
+            // 待机可爱小动作：歪头 / 蹦跳 / 点头 / 摇摆 / 偷看 / 开心跳 / 伸懒腰 / 连眨
+            const FIDGETS = [
+              { id: "tilt", ms: 900 },
+              { id: "bounce", ms: 780 },
+              { id: "nod", ms: 820 },
+              { id: "sway", ms: 1050 },
+              { id: "peek", ms: 980, face: "curious" },
+              { id: "sparkle", ms: 920, face: "happy" },
+              { id: "stretch", ms: 1000 },
+              { id: "wink2", ms: 520 },
+            ];
+            const canFidget = (shell) => {
+              if (!shell) return false;
+              if ((el._fsIsDragging && el._fsIsDragging()) || dialogOpen()) return false;
+              if (shell.getAttribute("data-base-mood") !== "idle") return false;
+              if (shell.getAttribute("data-mood") === "sleeping") return false;
+              if (shell.getAttribute("data-fidget")) return false;
+              return true;
+            };
+            const playFidget = (shell) => {
+              if (!canFidget(shell)) return;
+              const act = FIDGETS[Math.floor(Math.random() * FIDGETS.length)];
+              if (act.id === "wink2") {
+                const blinkOnce = (done) => {
+                  shell.setAttribute("data-blink", "1");
+                  applyArt(shell, "idle");
+                  win.setTimeout(() => {
+                    shell.removeAttribute("data-blink");
+                    applyArt(shell, "idle");
+                    if (done) done();
+                  }, 120);
+                };
+                blinkOnce(() => win.setTimeout(() => blinkOnce(null), 160));
+                return;
+              }
+              shell.setAttribute("data-fidget", act.id);
+              if (act.face) {
+                shell.setAttribute("data-mood", act.face);
+                applyArt(shell, act.face);
+              }
               win.setTimeout(() => {
-                if (shell.getAttribute("data-mood") === "idle") {
-                  shell.removeAttribute("data-blink");
+                shell.removeAttribute("data-fidget");
+                const base = shell.getAttribute("data-base-mood") || "idle";
+                if (base === "idle" && shell.getAttribute("data-mood") !== "sleeping") {
+                  shell.setAttribute("data-mood", "idle");
                   applyArt(shell, "idle");
                 }
-              }, 150);
-            }, 4200);
+              }, act.ms);
+            };
+            const scheduleFidget = () => {
+              const delay = 3800 + Math.floor(Math.random() * 4200);
+              el._fsFidgetTimer = win.setTimeout(() => {
+                const shell = el.querySelector(".fs-kitty__shell");
+                playFidget(shell);
+                scheduleFidget();
+              }, delay);
+            };
+            scheduleFidget();
 
             let tipIdx = 0;
             el._fsTipTimer = win.setInterval(() => {
@@ -886,7 +1041,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           }
           .fs-kitty__shell {
             position: relative;
-            filter: drop-shadow(0 4px 8px rgba(244, 114, 182, 0.28));
+            filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.14));
           }
           .fs-kitty__crt {
             position: relative;
@@ -897,12 +1052,22 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            background: linear-gradient(165deg, #fff7fb 0%, #ffe4ef 48%, #fecdd3 100%);
-            border: 1px solid #fda4af;
+            background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 52%, #e2e8f0 100%);
+            border: 1px solid #cbd5e1;
             border-radius: 50%;
             padding: 5px;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
-            animation: fsKittyBob 2.8s ease-in-out infinite;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.75);
+            animation: fsKittyBob 2.4s ease-in-out infinite;
+            transform-origin: 50% 70%;
+          }
+          .fs-kitty__heart {
+            position: absolute;
+            z-index: 6;
+            top: 8px;
+            right: 10px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
           }
           .fs-kitty__scan {
             pointer-events: none;
@@ -926,8 +1091,8 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             right: 0;
             top: -28px;
             background: #fff;
-            color: #9f1239;
-            border: 1px solid #fecdd3;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
             border-radius: 999px;
             padding: 2px 6px;
             font-size: 10px;
@@ -936,7 +1101,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             transform: translateY(4px);
             transition: .2s ease;
             pointer-events: none;
-            box-shadow: 0 2px 8px rgba(244,114,182,.16);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
             max-width: 160px;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -947,9 +1112,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             transform: translateY(0);
           }
           .fs-kitty__bubble[data-mode="tip"] {
-            background: #9f1239;
-            color: #fff1f2;
-            border-color: #e11d48;
+            background: #0f172a;
+            color: #f8fafc;
+            border-color: #1e293b;
           }
           .fs-kitty__shell[data-mood="thinking"] .fs-kitty__crt,
           .fs-kitty__shell[data-mood="loading"] .fs-kitty__crt {
@@ -1006,7 +1171,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             width: 5px;
             height: 5px;
             border-radius: 50%;
-            background: #f472b6;
+            background: #2563eb;
             display: inline-block;
             animation: fsKittyDot 1s ease-in-out infinite;
           }
@@ -1017,8 +1182,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             50% { opacity: 1; transform: translateY(-2px); }
           }
           @keyframes fsKittyBob {
-            0%,100% { transform: translateY(0); }
-            50% { transform: translateY(-2px); }
+            0%,100% { transform: translateY(0) rotate(0deg); }
+            35% { transform: translateY(-3px) rotate(-1.2deg); }
+            70% { transform: translateY(-1px) rotate(1deg); }
           }
           @keyframes fsKittyFlicker {
             0%,100% { filter: brightness(1); }
@@ -1085,34 +1251,37 @@ def _on_dialog_dismiss() -> None:
 )
 def _chat_dialog() -> None:
     """桌宠旁的竖立问答框：窄而高，消息纵向堆叠，输入钉在底部。"""
-    # 给弹层打标，供 CSS 把默认宽弹窗改造成竖立聊天面板
-    st.markdown('<div class="fs-pet-chat-root" aria-hidden="true"></div>', unsafe_allow_html=True)
+    st.html('<div class="fs-pet-chat-root" aria-hidden="true"></div>')
     st.html(
         """
         <style>
-        /* 竖立问答框：贴右下、窄而高，像从桌宠旁弹出的聊天柱 */
+        /* 竖立问答框：贴右下；对话框本身可滚动，避免回答被裁切后“对话框没了” */
         div[data-testid="stDialog"] {
           align-items: flex-end !important;
           justify-content: flex-end !important;
-          padding: 12px 18px 112px 12px !important;
+          padding: 12px 18px 96px 12px !important;
           background: rgba(15, 23, 42, 0.18) !important;
+          overflow-y: auto !important;
         }
         div[data-testid="stDialog"] [role="dialog"],
         div[data-testid="stDialog"] > div:not([data-testid]) {
           width: min(392px, calc(100vw - 28px)) !important;
           max-width: 392px !important;
-          height: min(760px, calc(100vh - 132px)) !important;
-          max-height: min(760px, calc(100vh - 132px)) !important;
+          height: auto !important;
+          max-height: min(72vh, 680px) !important;
           display: flex !important;
           flex-direction: column !important;
           border-radius: 22px !important;
-          border: 1px solid #fecdd3 !important;
+          border: 1px solid #e2e8f0 !important;
           background:
-            linear-gradient(180deg, #fff7fb 0%, #ffffff 28%, #ffffff 100%) !important;
+            linear-gradient(180deg, #f8fafc 0%, #ffffff 22%, #ffffff 100%) !important;
           box-shadow:
-            0 18px 48px rgba(190, 24, 93, 0.14),
-            0 4px 14px rgba(15, 23, 42, 0.08) !important;
-          overflow: hidden !important;
+            0 18px 48px rgba(15, 23, 42, 0.14),
+            0 4px 14px rgba(15, 23, 42, 0.06) !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
           animation: fsPetChatIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         @keyframes fsPetChatIn {
@@ -1126,8 +1295,11 @@ def _chat_dialog() -> None:
           }
         }
         div[data-testid="stDialog"] [data-testid="stDialogHeader"] {
-          border-bottom: 1px solid rgba(253, 164, 175, 0.45) !important;
-          background: linear-gradient(180deg, #fff1f5 0%, #fff7fb 100%) !important;
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 2 !important;
+          border-bottom: 1px solid #e2e8f0 !important;
+          background: linear-gradient(180deg, #f1f5f9 0%, #f8fafc 100%) !important;
           padding: 12px 14px !important;
         }
         div[data-testid="stDialog"] [data-testid="stMarkdownContainer"] p {
@@ -1135,71 +1307,185 @@ def _chat_dialog() -> None:
         }
         div[data-testid="stDialog"] [data-testid="stChatMessage"] {
           background: transparent !important;
-          padding: 6px 2px !important;
+          padding: 4px 0 !important;
+          gap: 0.45rem !important;
         }
         div[data-testid="stDialog"] [data-testid="stChatMessageContent"] {
           max-width: 100% !important;
+          min-width: 0 !important;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+        div[data-testid="stDialog"] [data-testid="stMarkdownContainer"],
+        div[data-testid="stDialog"] [data-testid="stMarkdownContainer"] * {
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          max-width: 100%;
+        }
+        div[data-testid="stDialog"] [data-testid="stMarkdownContainer"] pre,
+        div[data-testid="stDialog"] [data-testid="stMarkdownContainer"] code {
+          white-space: pre-wrap !important;
+          word-break: break-word !important;
         }
         div[data-testid="stDialog"] .stButton > button {
           border-radius: 999px !important;
-          border: 1px solid #fecdd3 !important;
+          border: 1px solid #cbd5e1 !important;
           background: #fff !important;
-          color: #9f1239 !important;
+          color: #1e293b !important;
           font-size: 12.5px !important;
           font-weight: 560 !important;
           min-height: 34px !important;
           box-shadow: none !important;
         }
         div[data-testid="stDialog"] .stButton > button:hover {
-          background: #fff1f5 !important;
-          border-color: #fda4af !important;
+          background: #eff6ff !important;
+          border-color: #93c5fd !important;
+          color: #1d4ed8 !important;
         }
         div[data-testid="stDialog"] [data-testid="stChatInput"] {
-          border-color: #fecdd3 !important;
+          border-color: #cbd5e1 !important;
           background: #fff !important;
+        }
+        div[data-testid="stDialog"] .fs-chat-think {
+          margin: 2px 0 8px;
+          padding: 10px 10px 9px;
+          border-radius: 12px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__head {
+          flex-wrap: wrap;
+          align-items: flex-start;
+          gap: 8px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__orb {
+          width: 32px;
+          height: 32px;
+          flex: 0 0 32px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__glyph {
+          width: 15px;
+          height: 15px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__orb::before,
+        div[data-testid="stDialog"] .fs-chat-think__orb::after {
+          display: none;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__copy {
+          flex: 1 1 calc(100% - 50px);
+          min-width: 0;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__copy strong {
+          font-size: 13px;
+          line-height: 1.3;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__copy small {
+          font-size: 11px;
+          line-height: 1.35;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__live {
+          margin-left: 0;
+          order: 3;
+          width: 100%;
+          justify-content: flex-start;
+          font-size: 10.5px;
+          padding: 2px 7px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__steps {
+          margin-top: 10px;
+          gap: 6px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__step {
+          grid-template-columns: 14px 1fr;
+          gap: 8px;
+          min-height: 24px;
+          padding: 6px 8px;
+          font-size: 11.5px;
+          border-radius: 8px;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__step em {
+          display: none;
+        }
+        div[data-testid="stDialog"] .fs-chat-think__compose {
+          margin-top: 8px;
+          padding-top: 8px;
+          gap: 6px;
+        }
+        div[data-testid="stDialog"] .fs-chat-tags {
+          gap: 4px;
+          margin: 0 0 8px;
+        }
+        div[data-testid="stDialog"] .fs-chat-tag {
+          font-size: 10.5px;
+          padding: 2px 6px;
+        }
+        div[data-testid="stDialog"] .fs-chat-cards {
+          gap: 8px;
+          margin: 8px 0 2px;
+        }
+        div[data-testid="stDialog"] .fs-chat-card {
+          padding: 9px 10px;
+          border-radius: 10px;
+        }
+        div[data-testid="stDialog"] .fs-chat-card h4 {
+          font-size: 12.5px;
+          margin: 3px 0 4px;
+        }
+        div[data-testid="stDialog"] .fs-chat-card p,
+        div[data-testid="stDialog"] .fs-chat-card__plain {
+          font-size: 12px !important;
+        }
+        div[data-testid="stDialog"] .fs-chat-card__meta {
+          gap: 5px;
+          font-size: 10.5px;
         }
         </style>
         """
     )
 
-    ctx = get_agent_context()
-    cap = context_caption(ctx)
+    st.session_state.setdefault("_fs_dialog_pending", None)
+    st.session_state.setdefault("_fs_dialog_stream", None)
+    pending = st.session_state.pop("_fs_dialog_pending", None)
+    stream_payload = st.session_state.pop("_fs_dialog_stream", None)
+    messages = st.session_state.get("_fs_pet_chat") or []
+    # 提问中或已有对话：收起介绍，把竖框留给思考/回答
+    compact_chrome = bool(messages) or bool(pending)
 
-    st.markdown(
-        f"""
-        <div class="fs-pet-chat__intro">
-          <div class="fs-pet-chat__eyebrow">{tr("桌宠问答", "Desk chat")}</div>
-          <p>{tr("竖立聊几句就好：推荐、风险、术语、新闻。", "Ask picks, risk, terms, or news.")}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        f'<div class="fs-kitty-quick-label">{tr("快捷指令", "Quick commands")}</div>',
-        unsafe_allow_html=True,
-    )
-    # 2×2 更贴合竖立面板，避免四列挤扁
-    for row in (_QUICK_COMMANDS[:2], _QUICK_COMMANDS[2:]):
-        cols = st.columns(2)
-        for col, (zh, en, prompt) in zip(cols, row):
-            with col:
-                if st.button(tr(zh, en), use_container_width=True, key=f"_fs_quick_{zh}"):
-                    st.session_state._fs_dialog_pending = tr(prompt, prompt)
-                    _keep_dialog_open()
-                    st.rerun()
-
-    if cap:
-        st.caption(cap)
+    if not compact_chrome:
+        st.html(
+            f"""
+            <div class="fs-pet-chat__intro">
+              <div class="fs-pet-chat__eyebrow">{tr("提问小tips:", "Desk chat")}</div>
+              <p>{tr("可问今日推荐、组合风险、术语大白话、股票新闻。", "Ask about picks, risk, terms, or stock news.")}</p>
+            </div>
+            """
+        )
+        st.html(
+            f'<div class="fs-kitty-quick-label">{tr("快捷指令", "Quick commands")}</div>'
+        )
+        for row in (_QUICK_COMMANDS[:2], _QUICK_COMMANDS[2:]):
+            cols = st.columns(2)
+            for col, (zh, en, prompt) in zip(cols, row):
+                with col:
+                    if st.button(tr(zh, en), use_container_width=True, key=f"_fs_quick_{zh}"):
+                        st.session_state._fs_dialog_pending = tr(prompt, prompt)
+                        _dialog_rerun()
+    else:
+        with st.expander(tr("快捷指令", "Quick commands"), expanded=False):
+            for row in (_QUICK_COMMANDS[:2], _QUICK_COMMANDS[2:]):
+                cols = st.columns(2)
+                for col, (zh, en, prompt) in zip(cols, row):
+                    with col:
+                        if st.button(
+                            tr(zh, en),
+                            use_container_width=True,
+                            key=f"_fs_quick_open_{zh}",
+                        ):
+                            st.session_state._fs_dialog_pending = tr(prompt, prompt)
+                            _dialog_rerun()
 
     # 与完整对话页可能同屏，控件 key 必须唯一；档位值统一写回 _fs_llm_profile。
     st.session_state.setdefault("_fs_llm_profile", "chat")
     if "_fs_llm_profile_pet" not in st.session_state:
         st.session_state._fs_llm_profile_pet = st.session_state._fs_llm_profile
-    st.markdown(
-        f'<div class="fs-kitty-quick-label">{tr("模型档位", "LLM profile")}</div>',
-        unsafe_allow_html=True,
-    )
     st.segmented_control(
         tr("模型档位", "LLM profile"),
         options=["chat", "reasoner"],
@@ -1212,38 +1498,31 @@ def _chat_dialog() -> None:
         label_visibility="collapsed",
     )
     st.session_state._fs_llm_profile = st.session_state.get("_fs_llm_profile_pet") or "chat"
-    # 切换档位时保持弹层
     if st.session_state.get("_fs_pet_dialog_session"):
         _keep_dialog_open()
 
-    st.session_state.setdefault("_fs_dialog_pending", None)
-    st.session_state.setdefault("_fs_dialog_stream", None)
-    pending = st.session_state.pop("_fs_dialog_pending", None)
-    stream_payload = st.session_state.pop("_fs_dialog_stream", None)
-
+    # 同一次 dialog fragment 内完成问答并渲染，避免整页 rerun 关掉弹窗
     if pending:
         st.session_state._fs_pet_chat.append({"role": "user", "content": pending})
         assistant = _ask_agent(pending)
         st.session_state._fs_pet_chat.append(assistant)
         st.session_state.chat_history = list(st.session_state._fs_pet_chat)
-        st.session_state._fs_dialog_stream = assistant
+        stream_payload = assistant
         _keep_dialog_open()
-        st.rerun()
 
     messages = st.session_state.get("_fs_pet_chat") or []
     if not messages:
-        st.markdown(
+        st.html(
             f"""
             <div class="fs-pet-chat__empty">
               <strong>{tr("还没有对话", "No messages yet")}</strong>
               <span>{tr("点上面的快捷指令，或在下方直接提问。", "Tap a quick command, or type below.")}</span>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
     for i, raw in enumerate(messages):
         msg = normalize_message(raw)
-        with st.chat_message(msg["role"], avatar="🐱" if msg["role"] == "assistant" else "🧑"):
+        with st.chat_message(msg["role"], avatar=chat_avatar(msg["role"])):
             if msg["role"] == "assistant":
                 is_latest = (
                     stream_payload is not None
@@ -1254,13 +1533,35 @@ def _chat_dialog() -> None:
             else:
                 st.markdown(msg["content"])
 
-    prompt = st.chat_input(
-        tr("问一句…", "Ask something…")
-    )
+    # 回答后滚到文字底部（components.html 才能在 parent 执行脚本）
+    if messages:
+        components.html(
+            """
+            <script>
+            (function () {
+              const doc = window.parent.document;
+              const pick = () =>
+                doc.querySelector('[data-testid="stDialog"] [role="dialog"]') ||
+                doc.querySelector('[data-testid="stDialog"] > div:not([data-testid])');
+              const scrollBottom = () => {
+                const box = pick();
+                if (!box) return;
+                box.scrollTop = box.scrollHeight;
+              };
+              scrollBottom();
+              window.parent.setTimeout(scrollBottom, 60);
+              window.parent.setTimeout(scrollBottom, 220);
+              window.parent.setTimeout(scrollBottom, 600);
+            })();
+            </script>
+            """,
+            height=0,
+        )
+
+    prompt = st.chat_input(tr("问一句…", "Ask something…"))
     if prompt:
         st.session_state._fs_dialog_pending = prompt
-        _keep_dialog_open()
-        st.rerun()
+        _dialog_rerun()
 
     c1, c2 = st.columns(2)
     with c1:
@@ -1268,8 +1569,7 @@ def _chat_dialog() -> None:
             st.session_state._fs_pet_chat = []
             st.session_state.chat_history = []
             st.session_state._fs_pet_mood = "idle"
-            _keep_dialog_open()
-            st.rerun()
+            _dialog_rerun()
     with c2:
         if st.button(tr("完整对话页", "Full chat"), use_container_width=True):
             st.session_state["_fs_page"] = "ai_analyst"
@@ -1278,7 +1578,7 @@ def _chat_dialog() -> None:
             st.session_state["fs_module_seg"] = "panel"
             st.session_state["_fs_pet_open"] = False
             st.session_state["_fs_pet_dialog_session"] = False
-            st.rerun()
+            st.rerun(scope="app")
 
 
 def render_desk_pet() -> None:

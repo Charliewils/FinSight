@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="uBg" x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EEF2FF"/>
+      <stop offset="1" stop-color="#E0E7FF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#uBg)"/>
+  <!-- soft person silhouette — reads cleanly at 28–34px -->
+  <circle cx="32" cy="24.5" r="9" fill="#6366F1"/>
+  <path d="M16 48.5c1.8-9.2 8.2-14 16-14s14.2 4.8 16 14" fill="#6366F1"/>
+  <circle cx="32" cy="24.5" r="9" fill="#A5B4FC" opacity="0.35"/>
+</svg>

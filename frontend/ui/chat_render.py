@@ -7,7 +7,6 @@ from typing import Any, Iterable
 import streamlit as st
 
 from frontend.i18n import tr
-from frontend.ui.icons import lucide
 
 _CAT_ZH = {
     "company_announcement": "公司公告",
@@ -29,13 +28,13 @@ _TOOL_LABEL = {
 _PHASE_META = {
     "thinking": (
         ("智能投资助手正在想", "Your Stock Advisor is thinking"),
-        ("解析问题 · 读取页面上下文", "Parsing question · reading page context"),
+        ("解析问题 · 选择工具", "Parsing question · picking tools"),
         ("THINK", "THINK"),
         "sparkles",
     ),
     "tool": (
-        ("智能投资助手正在查证", "Your Stock Advisor is checking tools"),
-        ("先调工具取证，再组织回答", "Tools first, then compose the answer"),
+        ("智能投资助手正在思考", "Your Stock Advisor is checking tools"),
+        ("先调工具，再组织回答", "Tools first, then compose the answer"),
         ("TOOLS", "TOOLS"),
         "search",
     ),
@@ -54,6 +53,40 @@ _PHASE_META = {
     "error": (
         ("这次没查到", "Something went wrong"),
         ("后端异常或接口不可用", "Backend unavailable or request failed"),
+        ("ERROR", "ERROR"),
+        "circle-alert",
+    ),
+}
+
+# 竖立弹窗用短标题，避免窄栏撑破
+_PHASE_META_COMPACT = {
+    "thinking": (
+        ("思考中", "Thinking"),
+        ("解析问题 · 选工具", "Parse · pick tools"),
+        ("THINK", "THINK"),
+        "sparkles",
+    ),
+    "tool": (
+        ("思考中", "Checking"),
+        ("先调工具取证", "Tools first"),
+        ("TOOLS", "TOOLS"),
+        "search",
+    ),
+    "typing": (
+        ("写回答中", "Writing"),
+        ("正在组织结论", "Composing answer"),
+        ("WRITE", "WRITE"),
+        "pencil",
+    ),
+    "done": (
+        ("查完啦", "Done"),
+        ("可以看下面的回答", "Answer ready below"),
+        ("DONE", "DONE"),
+        "circle-check",
+    ),
+    "error": (
+        ("这次没查到", "Something went wrong"),
+        ("后端异常或接口不可用", "Backend unavailable"),
         ("ERROR", "ERROR"),
         "circle-alert",
     ),
@@ -87,8 +120,15 @@ def tool_label(name: str | None) -> str:
 class ThinkingPanel:
     """智能投资助手回答等待态：轨道步骤 + 轻动效，替代裸 st.status。"""
 
-    def __init__(self, slot=None, *, context_note: str | None = None) -> None:
+    def __init__(
+        self,
+        slot=None,
+        *,
+        context_note: str | None = None,
+        compact: bool = False,
+    ) -> None:
         self._slot = slot if slot is not None else st.empty()
+        self.compact = compact
         self.phase = "thinking"
         self.title = ""
         self.subtitle = ""
@@ -109,8 +149,12 @@ class ThinkingPanel:
             meta="01",
         )
 
+    def _phase_meta(self, phase: str):
+        table = _PHASE_META_COMPACT if self.compact else _PHASE_META
+        return table.get(phase) or table["thinking"]
+
     def set_phase(self, phase: str, *, subtitle: str | None = None) -> None:
-        meta = _PHASE_META.get(phase) or _PHASE_META["thinking"]
+        meta = self._phase_meta(phase)
         self.phase = phase
         self.title = tr(meta[0][0], meta[0][1])
         self.subtitle = subtitle if subtitle is not None else tr(meta[1][0], meta[1][1])
@@ -238,8 +282,9 @@ class ThinkingPanel:
         self._slot.empty()
 
     def render(self) -> None:
-        meta = _PHASE_META.get(self.phase) or _PHASE_META["thinking"]
-        icon = lucide(meta[3], 20)
+        meta = self._phase_meta(self.phase)
+        # 图标用 CSS mask（data-icon），避免 st.html 把内联 SVG 清掉后「查完啦」无图标
+        icon_key = html.escape(str(meta[3] or "sparkles"))
         live = tr(meta[2][0], meta[2][1])
         steps_html: list[str] = []
         for step in self.steps[-6:]:
@@ -261,12 +306,15 @@ class ThinkingPanel:
             <div class="fs-chat-think__bars"><span></span><span></span><span></span></div>
           </div>
         """.format(writing=html.escape(tr("正在落笔…", "Writing…")))
+        compact_attr = ' data-compact="1"' if self.compact else ""
         self._slot.html(
             f"""
-            <section class="fs-chat-think" data-phase="{html.escape(self.phase)}"
+            <section class="fs-chat-think" data-phase="{html.escape(self.phase)}"{compact_attr}
                      role="status" aria-live="polite" aria-busy="{"false" if self.phase in {"done", "error"} else "true"}">
               <div class="fs-chat-think__head">
-                <div class="fs-chat-think__orb">{icon}</div>
+                <div class="fs-chat-think__orb" data-icon="{icon_key}" aria-hidden="true">
+                  <span class="fs-chat-think__glyph"></span>
+                </div>
                 <div class="fs-chat-think__copy">
                   <strong>{html.escape(self.title)}</strong>
                   <small>{html.escape(self.subtitle)}</small>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aBg" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60A5FA"/>
+      <stop offset="0.55" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="aMark" x1="22" y1="18" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#aBg)"/>
+  <!-- soft highlight -->
+  <ellipse cx="24" cy="20" rx="14" ry="9" fill="#fff" opacity="0.16"/>
+  <!-- advisor mark: rounded diamond / spark — clear at small size -->
+  <path d="M32 16.5c.7 5.2 4.3 8.8 9.5 9.5-5.2.7-8.8 4.3-9.5 9.5-.7-5.2-4.3-8.8-9.5-9.5 5.2-.7 8.8-4.3 9.5-9.5z" fill="url(#aMark)"/>
+  <circle cx="32" cy="42.5" r="2.2" fill="#BFDBFE"/>
+  <circle cx="25.5" cy="40" r="1.5" fill="#93C5FD" opacity="0.9"/>
+  <circle cx="38.5" cy="40" r="1.5" fill="#93C5FD" opacity="0.9"/>
+</svg>
