@@ -76,7 +76,9 @@ def page_header(
     status: Optional[str] = "SYSTEM READY",
 ) -> None:
     right = status_chip(status) if status else ""
-    st.markdown(
+    sub = f'<p class="fs-page-header__sub">{subtitle}</p>' if subtitle else ""
+    # Streamlit 1.5x+ 会把 markdown 里的自定义 HTML 当纯文本；用 st.html 渲染。
+    st.html(
         f"""
         <div class="fs-page-header">
           <div class="fs-page-header__left">
@@ -84,13 +86,12 @@ def page_header(
             <div>
               <p class="fs-page-header__eyebrow">{eyebrow}</p>
               <h1 class="fs-page-header__title">{title}</h1>
-              {"<p class='fs-page-header__sub'>" + subtitle + "</p>" if subtitle else ""}
+              {sub}
             </div>
           </div>
           {right}
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 

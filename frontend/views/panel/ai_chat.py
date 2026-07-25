@@ -21,11 +21,7 @@ _SUGGESTIONS = [
 
 def render() -> None:
     page_header(
-        tr("Anya · 投研助手", "Ning · Research Agent"),
-        tr(
-            "先调工具取证，再组织回答；会感知你当前所在页面。",
-            "Tools first, then an answer — aware of your current page.",
-        ),
+        tr("智能投资助手", "Your Stock Advisor"),
         eyebrow="Panel · AI Desk",
         icon="bot",
         status="AGENT",

@@ -28,19 +28,19 @@ _TOOL_LABEL = {
 
 _PHASE_META = {
     "thinking": (
-        ("Anya 正在想", "Anya is thinking"),
+        ("智能投资助手正在想", "Your Stock Advisor is thinking"),
         ("解析问题 · 读取页面上下文", "Parsing question · reading page context"),
         ("THINK", "THINK"),
         "sparkles",
     ),
     "tool": (
-        ("Anya 正在查证", "Anya is checking tools"),
+        ("智能投资助手正在查证", "Your Stock Advisor is checking tools"),
         ("先调工具取证，再组织回答", "Tools first, then compose the answer"),
         ("TOOLS", "TOOLS"),
         "search",
     ),
     "typing": (
-        ("Anya 正在写回答", "Anya is writing"),
+        ("智能投资助手正在写回答", "Your Stock Advisor is writing"),
         ("依据已经齐了，正在组织结论", "Evidence ready — composing the answer"),
         ("WRITE", "WRITE"),
         "pencil",
@@ -85,7 +85,7 @@ def tool_label(name: str | None) -> str:
 
 
 class ThinkingPanel:
-    """Anya 回答等待态：轨道步骤 + 轻动效，替代裸 st.status。"""
+    """智能投资助手回答等待态：轨道步骤 + 轻动效，替代裸 st.status。"""
 
     def __init__(self, slot=None, *, context_note: str | None = None) -> None:
         self._slot = slot if slot is not None else st.empty()

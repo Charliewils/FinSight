@@ -95,5 +95,5 @@ with page_host.container():
     else:
         PANEL_PAGES[page_name]()
 
-# 全局桌宠：任意页面可点开投研助手
+# 全局桌宠：任意页面可点开智能投资助手
 render_desk_pet()

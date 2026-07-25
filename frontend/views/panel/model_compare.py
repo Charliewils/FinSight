@@ -403,7 +403,7 @@ def render() -> None:
            "Four-model benchmark under the same universe and date split."),
         eyebrow="Panel · Benchmark",
         icon="bar-chart-2",
-        status="FAIR SPLIT",
+        status="Compare Models",
     )
 
     try:

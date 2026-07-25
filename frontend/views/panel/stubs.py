@@ -107,7 +107,7 @@ def model_registry():
 
 
 def ai_analyst():
-    """兼容旧入口：转发到完整投研助手页。"""
+    """兼容旧入口：转发到完整智能投资助手页。"""
     from frontend.views.panel.ai_chat import render
 
     render()

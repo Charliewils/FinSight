@@ -261,7 +261,13 @@ _PET_PARENT_RUNTIME_JS = r"""
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const isTriggerLabel = (text) => {
       const t = (text || "").trim();
-      return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
+      return (
+        t.includes("打开智能投资助手") ||
+        t.includes("打开Anya") ||
+        t.includes("打开终端") ||
+        t.includes("Open Your Stock Advisor") ||
+        t.includes("Open Ning")
+      );
     };
     const findTriggerBtn = () => {
       const tagged = doc.querySelector('button[data-fs-pet-trigger="1"]');
@@ -415,7 +421,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
     one_shot: 可选 {"mood": "surprised", "message": "...", "ms": 3600}，
     用于一次性提醒（不改变桌宠的「真实」表情，展示后自动恢复）。
     """
-    label = tr("Anya", "Ning")
+    label = tr("智能投资助手", "Your Stock Advisor")
     hint = tr("拖我换位 · 点我提问", "Drag me · tap to ask")
     tips = [
         tr("按住我可以拖到任意位置", "Hold and drag me anywhere"),
@@ -424,7 +430,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
         tr("术语不懂可以问我", "Ask me about terms"),
         tr("查查股票新闻？", "Look up stock news?"),
     ]
-    greet = tr("Anya上线啦，找我聊聊吧！", "Ning is online — say hi!")
+    greet = tr("智能投资助手上线啦，找我聊聊吧！", "Your Stock Advisor is online — say hi!")
     asset_base = f"{API_BASE.rstrip('/')}/static/desk_pet"
     sprite_version = _sprite_cache_version()
     components.html(
@@ -502,7 +508,13 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           }
           function isTriggerLabel(text) {
             const t = (text || "").trim();
-            return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
+            return (
+              t.includes("打开智能投资助手") ||
+              t.includes("打开Anya") ||
+              t.includes("打开终端") ||
+              t.includes("Open Your Stock Advisor") ||
+              t.includes("Open Ning")
+            );
           }
           function findTriggerBtn() {
             const tagged = doc.querySelector('button[data-fs-pet-trigger="1"]');
@@ -1068,39 +1080,126 @@ def _on_dialog_dismiss() -> None:
 
 @st.dialog(
     tr("智能投资助手", "Your Stock Advisor"),
-    width="large",
+    width="small",
     on_dismiss=_on_dialog_dismiss,
 )
 def _chat_dialog() -> None:
+    """桌宠旁的竖立问答框：窄而高，消息纵向堆叠，输入钉在底部。"""
+    # 给弹层打标，供 CSS 把默认宽弹窗改造成竖立聊天面板
+    st.markdown('<div class="fs-pet-chat-root" aria-hidden="true"></div>', unsafe_allow_html=True)
+    st.html(
+        """
+        <style>
+        /* 竖立问答框：贴右下、窄而高，像从桌宠旁弹出的聊天柱 */
+        div[data-testid="stDialog"] {
+          align-items: flex-end !important;
+          justify-content: flex-end !important;
+          padding: 12px 18px 112px 12px !important;
+          background: rgba(15, 23, 42, 0.18) !important;
+        }
+        div[data-testid="stDialog"] [role="dialog"],
+        div[data-testid="stDialog"] > div:not([data-testid]) {
+          width: min(392px, calc(100vw - 28px)) !important;
+          max-width: 392px !important;
+          height: min(760px, calc(100vh - 132px)) !important;
+          max-height: min(760px, calc(100vh - 132px)) !important;
+          display: flex !important;
+          flex-direction: column !important;
+          border-radius: 22px !important;
+          border: 1px solid #fecdd3 !important;
+          background:
+            linear-gradient(180deg, #fff7fb 0%, #ffffff 28%, #ffffff 100%) !important;
+          box-shadow:
+            0 18px 48px rgba(190, 24, 93, 0.14),
+            0 4px 14px rgba(15, 23, 42, 0.08) !important;
+          overflow: hidden !important;
+          animation: fsPetChatIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes fsPetChatIn {
+          from { opacity: 0; transform: translateY(18px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          div[data-testid="stDialog"] [role="dialog"],
+          div[data-testid="stDialog"] > div:not([data-testid]) {
+            animation: none !important;
+          }
+        }
+        div[data-testid="stDialog"] [data-testid="stDialogHeader"] {
+          border-bottom: 1px solid rgba(253, 164, 175, 0.45) !important;
+          background: linear-gradient(180deg, #fff1f5 0%, #fff7fb 100%) !important;
+          padding: 12px 14px !important;
+        }
+        div[data-testid="stDialog"] [data-testid="stMarkdownContainer"] p {
+          margin-bottom: 0.35rem;
+        }
+        div[data-testid="stDialog"] [data-testid="stChatMessage"] {
+          background: transparent !important;
+          padding: 6px 2px !important;
+        }
+        div[data-testid="stDialog"] [data-testid="stChatMessageContent"] {
+          max-width: 100% !important;
+        }
+        div[data-testid="stDialog"] .stButton > button {
+          border-radius: 999px !important;
+          border: 1px solid #fecdd3 !important;
+          background: #fff !important;
+          color: #9f1239 !important;
+          font-size: 12.5px !important;
+          font-weight: 560 !important;
+          min-height: 34px !important;
+          box-shadow: none !important;
+        }
+        div[data-testid="stDialog"] .stButton > button:hover {
+          background: #fff1f5 !important;
+          border-color: #fda4af !important;
+        }
+        div[data-testid="stDialog"] [data-testid="stChatInput"] {
+          border-color: #fecdd3 !important;
+          background: #fff !important;
+        }
+        </style>
+        """
+    )
+
     ctx = get_agent_context()
     cap = context_caption(ctx)
+
+    st.markdown(
+        f"""
+        <div class="fs-pet-chat__intro">
+          <div class="fs-pet-chat__eyebrow">{tr("桌宠问答", "Desk chat")}</div>
+          <p>{tr("竖立聊几句就好：推荐、风险、术语、新闻。", "Ask picks, risk, terms, or news.")}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         f'<div class="fs-kitty-quick-label">{tr("快捷指令", "Quick commands")}</div>',
         unsafe_allow_html=True,
     )
-    quick = st.columns(4)
-    for col, (zh, en, prompt) in zip(quick, _QUICK_COMMANDS):
-        with col:
-            if st.button(tr(zh, en), use_container_width=True, key=f"_fs_quick_{zh}"):
-                st.session_state._fs_dialog_pending = tr(prompt, prompt)
-                _keep_dialog_open()
-                st.rerun()
+    # 2×2 更贴合竖立面板，避免四列挤扁
+    for row in (_QUICK_COMMANDS[:2], _QUICK_COMMANDS[2:]):
+        cols = st.columns(2)
+        for col, (zh, en, prompt) in zip(cols, row):
+            with col:
+                if st.button(tr(zh, en), use_container_width=True, key=f"_fs_quick_{zh}"):
+                    st.session_state._fs_dialog_pending = tr(prompt, prompt)
+                    _keep_dialog_open()
+                    st.rerun()
 
     if cap:
-        st.info(cap)
-    else:
-        st.caption(
-            tr(
-                "可问：今日推荐、组合风险、术语大白话、股票新闻。",
-                "Ask about picks, risk, terms, or stock news.",
-            )
-        )
+        st.caption(cap)
 
     # 与完整对话页可能同屏，控件 key 必须唯一；档位值统一写回 _fs_llm_profile。
     st.session_state.setdefault("_fs_llm_profile", "chat")
     if "_fs_llm_profile_pet" not in st.session_state:
         st.session_state._fs_llm_profile_pet = st.session_state._fs_llm_profile
+    st.markdown(
+        f'<div class="fs-kitty-quick-label">{tr("模型档位", "LLM profile")}</div>',
+        unsafe_allow_html=True,
+    )
     st.segmented_control(
         tr("模型档位", "LLM profile"),
         options=["chat", "reasoner"],
@@ -1110,6 +1209,7 @@ def _chat_dialog() -> None:
             "Fast" if v == "chat" else "Reasoner",
         ),
         width="stretch",
+        label_visibility="collapsed",
     )
     st.session_state._fs_llm_profile = st.session_state.get("_fs_llm_profile_pet") or "chat"
     # 切换档位时保持弹层
@@ -1131,6 +1231,16 @@ def _chat_dialog() -> None:
         st.rerun()
 
     messages = st.session_state.get("_fs_pet_chat") or []
+    if not messages:
+        st.markdown(
+            f"""
+            <div class="fs-pet-chat__empty">
+              <strong>{tr("还没有对话", "No messages yet")}</strong>
+              <span>{tr("点上面的快捷指令，或在下方直接提问。", "Tap a quick command, or type below.")}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     for i, raw in enumerate(messages):
         msg = normalize_message(raw)
         with st.chat_message(msg["role"], avatar="🐱" if msg["role"] == "assistant" else "🧑"):
@@ -1145,8 +1255,7 @@ def _chat_dialog() -> None:
                 st.markdown(msg["content"])
 
     prompt = st.chat_input(
-        tr("例如：这只为什么上榜？贵州茅台最近有什么新闻？",
-           "e.g. Why is this ranked? Any Moutai news?")
+        tr("问一句…", "Ask something…")
     )
     if prompt:
         st.session_state._fs_dialog_pending = prompt
@@ -1162,7 +1271,7 @@ def _chat_dialog() -> None:
             _keep_dialog_open()
             st.rerun()
     with c2:
-        if st.button(tr("打开完整对话页", "Open full chat page"), use_container_width=True):
+        if st.button(tr("完整对话页", "Full chat"), use_container_width=True):
             st.session_state["_fs_page"] = "ai_analyst"
             st.session_state["fs_page_pills"] = "ai_analyst"
             st.session_state["_fs_module"] = "panel"
@@ -1190,9 +1299,12 @@ def render_desk_pet() -> None:
     with st.container():
         st.markdown('<div class="fs-pet-trigger">', unsafe_allow_html=True)
         if st.button(
-            "打开Anya",
+            "打开智能投资助手",
             key="_fs_pet_trigger_btn",
-            help=tr("拖动 Anya 换位置，点击打开对话", "Drag Anya to move; click to chat"),
+            help=tr(
+                "拖动智能投资助手换位置，点击打开对话",
+                "Drag Your Stock Advisor to move; click to chat",
+            ),
         ):
             st.session_state._fs_pet_open = True
             st.session_state._fs_pet_dialog_session = True
