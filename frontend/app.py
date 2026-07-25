@@ -33,10 +33,10 @@ PANEL_PAGES = {
 
 PAGE_LABELS = {
     "market_overview": ("市场概览", "Market Overview"),
-    "daily_alpha": ("每日 Alpha 推荐", "Daily Stock Recommendations"),
+    "daily_alpha": ("每日股票推荐", "Daily Stock Recommendations"),
     "model_compare": ("模型对比", "Model Arena"),
     "risk_management": ("组合风险管理", "Portfolio Risk Check"),
-    "ai_analyst": ("Anya助手", "Ning Agent"),
+    "ai_analyst": ("智能投资助手", "Your Stock Advisor"),
 }
 
 

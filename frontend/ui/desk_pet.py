@@ -10,7 +10,7 @@ from frontend.api_client import API_BASE
 from frontend.i18n import tr
 from frontend.ui.agent_context import context_caption, get_agent_context
 from frontend.ui.agent_stream import stream_chat_events
-from frontend.ui.chat_render import normalize_message, render_assistant_message
+from frontend.ui.chat_render import ThinkingPanel, normalize_message, render_assistant_message
 from frontend.ui.kitty_svg import KITTY_SVG, KITTY_SVG_CSS
 from frontend.ui.pet_signals import pop_pending_notification
 
@@ -27,6 +27,9 @@ _KITTY_PARENT_CSS = """
   cursor: grab !important;
   user-select: none !important;
   -webkit-user-select: none !important;
+  pointer-events: auto !important;
+  /* 透明底也要吃满命中区，避免点到圆形外的四角穿透到下层页面 */
+  background: transparent !important;
 }
 #fs-terminal-kitty.fs-kitty--dragging {
   cursor: grabbing !important;
@@ -247,6 +250,165 @@ def _ask_agent(prompt: str) -> dict:
             }
 
 
+# 在 parent 页面执行的拖拽/点击运行时（不能放在 components.html 的 iframe 里：
+# Streamlit 每次 rerun 会销毁 iframe，iframe realm 里的监听会失效）。
+_PET_PARENT_RUNTIME_JS = r"""
+(function () {
+  if (window.__fsPetCtlFactory) return;
+  window.__fsPetCtlFactory = function (POS_KEY, W, H, MARGIN, SNAP) {
+    const doc = document;
+    const win = window;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const isTriggerLabel = (text) => {
+      const t = (text || "").trim();
+      return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
+    };
+    const findTriggerBtn = () => {
+      const tagged = doc.querySelector('button[data-fs-pet-trigger="1"]');
+      if (tagged && doc.body.contains(tagged) && isTriggerLabel(tagged.innerText || "")) {
+        return tagged;
+      }
+      const candidates = Array.from(doc.querySelectorAll("button")).filter((b) =>
+        isTriggerLabel(b.innerText || "")
+      );
+      return (
+        candidates.find((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }) ||
+        candidates[0] ||
+        null
+      );
+    };
+    const syncTrigger = (left, top) => {
+      const btn = findTriggerBtn();
+      if (!btn) return;
+      doc.querySelectorAll('button[data-fs-pet-trigger="1"]').forEach((b) => {
+        if (b !== btn) b.removeAttribute("data-fs-pet-trigger");
+      });
+      btn.setAttribute("data-fs-pet-trigger", "1");
+      Object.assign(btn.style, {
+        position: "fixed",
+        left: left + "px",
+        top: top + "px",
+        right: "auto",
+        bottom: "auto",
+        width: W + "px",
+        height: H + "px",
+        zIndex: "1",
+        opacity: "0.01",
+        pointerEvents: "none",
+      });
+    };
+    const savePos = (left, top) => {
+      try { win.localStorage.setItem(POS_KEY, JSON.stringify({ left, top })); } catch (e) {}
+    };
+    const snapEdge = (left, top, width, height) => {
+      const maxL = win.innerWidth - width - MARGIN;
+      const maxT = win.innerHeight - height - MARGIN;
+      let L = clamp(left, MARGIN, maxL);
+      let T = clamp(top, MARGIN, maxT);
+      if (L - MARGIN < SNAP) L = MARGIN;
+      if (maxL - L < SNAP) L = maxL;
+      if (T - MARGIN < SNAP) T = MARGIN;
+      if (maxT - T < SNAP) T = maxT;
+      return { left: L, top: T };
+    };
+    const applyPos = (node, left, top, width, height) => {
+      const s = snapEdge(left, top, width, height);
+      node.style.left = s.left + "px";
+      node.style.top = s.top + "px";
+      node.style.right = "auto";
+      node.style.bottom = "auto";
+      savePos(s.left, s.top);
+      syncTrigger(s.left, s.top);
+      return s;
+    };
+    const openChat = () => {
+      const btn = findTriggerBtn();
+      if (!btn) return;
+      const prev = btn.style.pointerEvents;
+      btn.style.pointerEvents = "auto";
+      try { btn.click(); } catch (err) {}
+      btn.style.pointerEvents = prev || "none";
+    };
+    const ctl = {
+      ver: 10,
+      el: null,
+      dragging: false,
+      moved: false,
+      sx: 0, sy: 0, ox: 0, oy: 0,
+      activePtr: null,
+    };
+    ctl.isDragging = () => !!ctl.dragging;
+    ctl.syncTrigger = syncTrigger;
+    ctl.applyPos = applyPos;
+    ctl.onPointerDown = (e) => {
+      const node = ctl.el;
+      if (!node || !doc.body.contains(node)) return;
+      if (e.button != null && e.button !== 0) return;
+      ctl.dragging = true;
+      ctl.moved = false;
+      ctl.activePtr = e.pointerId;
+      ctl.sx = e.clientX;
+      ctl.sy = e.clientY;
+      const rect = node.getBoundingClientRect();
+      ctl.ox = rect.left;
+      ctl.oy = rect.top;
+      node.classList.add("fs-kitty--dragging");
+      node.style.cursor = "grabbing";
+      node.style.transition = "none";
+      try { node.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    ctl.onPointerMove = (e) => {
+      const node = ctl.el;
+      if (!ctl.dragging || !node) return;
+      if (ctl.activePtr != null && e.pointerId !== ctl.activePtr) return;
+      const dx = e.clientX - ctl.sx, dy = e.clientY - ctl.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 4) ctl.moved = true;
+      node.style.left = clamp(ctl.ox + dx, MARGIN, win.innerWidth - W - MARGIN) + "px";
+      node.style.top = clamp(ctl.oy + dy, MARGIN, win.innerHeight - H - MARGIN) + "px";
+      node.style.right = "auto";
+      node.style.bottom = "auto";
+      e.preventDefault();
+    };
+    ctl.onPointerUp = (e) => {
+      const node = ctl.el;
+      if (!ctl.dragging) return;
+      if (ctl.activePtr != null && e.pointerId !== ctl.activePtr) return;
+      ctl.dragging = false;
+      ctl.activePtr = null;
+      if (node) {
+        node.classList.remove("fs-kitty--dragging");
+        node.style.cursor = "grab";
+        try { node.releasePointerCapture(e.pointerId); } catch (err) {}
+        const rect = node.getBoundingClientRect();
+        applyPos(node, rect.left, rect.top, W, H);
+      }
+      if (!ctl.moved) openChat();
+    };
+    ctl.onDragStart = (e) => e.preventDefault();
+    doc.addEventListener("pointermove", ctl.onPointerMove, { passive: false });
+    doc.addEventListener("pointerup", ctl.onPointerUp);
+    doc.addEventListener("pointercancel", ctl.onPointerUp);
+    ctl.destroy = () => {
+      doc.removeEventListener("pointermove", ctl.onPointerMove);
+      doc.removeEventListener("pointerup", ctl.onPointerUp);
+      doc.removeEventListener("pointercancel", ctl.onPointerUp);
+      if (ctl.el) {
+        ctl.el.removeEventListener("pointerdown", ctl.onPointerDown);
+        ctl.el.removeEventListener("dragstart", ctl.onDragStart);
+      }
+      if (win.__fsPetCtl === ctl) delete win.__fsPetCtl;
+    };
+    return ctl;
+  };
+})();
+"""
+
+
 def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
     """
 
@@ -338,15 +500,35 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             if (maxT - T < SNAP) T = maxT;
             return { left: L, top: T };
           }
+          function isTriggerLabel(text) {
+            const t = (text || "").trim();
+            return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
+          }
           function findTriggerBtn() {
-            return Array.from(doc.querySelectorAll("button")).find(b => {
-              const t = (b.innerText || "").trim();
-              return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
-            });
+            const tagged = doc.querySelector('button[data-fs-pet-trigger="1"]');
+            if (tagged && doc.body.contains(tagged) && isTriggerLabel(tagged.innerText || "")) {
+              return tagged;
+            }
+            const candidates = Array.from(doc.querySelectorAll("button")).filter((b) =>
+              isTriggerLabel(b.innerText || "")
+            );
+            // 优先可点击的非零尺寸按钮（Streamlit 重跑时可能残留 0×0 旧节点）
+            return (
+              candidates.find((b) => {
+                const r = b.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+              }) ||
+              candidates[0] ||
+              null
+            );
           }
           function syncTrigger(left, top) {
             const btn = findTriggerBtn();
             if (!btn) return;
+            doc.querySelectorAll('button[data-fs-pet-trigger="1"]').forEach((b) => {
+              if (b !== btn) b.removeAttribute("data-fs-pet-trigger");
+            });
+            btn.setAttribute("data-fs-pet-trigger", "1");
             Object.assign(btn.style, {
               position: "fixed",
               left: left + "px",
@@ -372,11 +554,55 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           }
           function openChat() {
             const btn = findTriggerBtn();
-            if (btn) {
-              btn.style.pointerEvents = "auto";
-              btn.click();
-              btn.style.pointerEvents = "none";
+            if (!btn) return;
+            // 程序化 click 不依赖 pointer-events；仍短暂打开，避免个别浏览器拦截
+            const prev = btn.style.pointerEvents;
+            btn.style.pointerEvents = "auto";
+            try { btn.click(); } catch (err) {}
+            btn.style.pointerEvents = prev || "none";
+          }
+          function ensurePetController() {
+            // 把拖拽运行时注入 parent：iframe 销毁后监听仍然有效
+            if (win.__fsPetCtl && win.__fsPetCtl.ver === 10) return win.__fsPetCtl;
+            if (win.__fsPetCtl && typeof win.__fsPetCtl.destroy === "function") {
+              try { win.__fsPetCtl.destroy(); } catch (err) {}
             }
+            if (!win.__fsPetCtlFactory) {
+              const RUNTIME_ID = "fs-kitty-parent-runtime";
+              let runtime = doc.getElementById(RUNTIME_ID);
+              if (!runtime) {
+                runtime = doc.createElement("script");
+                runtime.id = RUNTIME_ID;
+                runtime.textContent = """ + json.dumps(_PET_PARENT_RUNTIME_JS) + """;
+                doc.head.appendChild(runtime);
+              }
+            }
+            if (typeof win.__fsPetCtlFactory !== "function") {
+              throw new Error("fs pet parent runtime missing");
+            }
+            const ctl = win.__fsPetCtlFactory(POS_KEY, W, H, MARGIN, SNAP);
+            win.__fsPetCtl = ctl;
+            return ctl;
+          }
+          function bindPetInteractions(el) {
+            const ctl = ensurePetController();
+            if (ctl.el && ctl.el !== el) {
+              ctl.el.removeEventListener("pointerdown", ctl.onPointerDown);
+              ctl.el.removeEventListener("dragstart", ctl.onDragStart);
+              ctl.el._fsIsDragging = null;
+              ctl.el._fsUnbindDrag = null;
+            }
+            ctl.el = el;
+            el.removeEventListener("pointerdown", ctl.onPointerDown);
+            el.removeEventListener("dragstart", ctl.onDragStart);
+            el.addEventListener("pointerdown", ctl.onPointerDown);
+            el.addEventListener("dragstart", ctl.onDragStart);
+            el._fsIsDragging = ctl.isDragging;
+            el._fsUnbindDrag = () => {
+              el.removeEventListener("pointerdown", ctl.onPointerDown);
+              el.removeEventListener("dragstart", ctl.onDragStart);
+              if (ctl.el === el) ctl.el = null;
+            };
           }
           function spriteUrl(name) { return assetBase + "/" + name + ".png?v=" + spriteVersion; }
           function probeSprite(name) {
@@ -484,8 +710,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
 
           let el = doc.getElementById(ID);
           // 旧版脚本可能还挂着「自动缩角」定时器；尺寸大改版时直接重建，避免缩到角落/消失
-          if (el && (el.dataset.fsPetVer !== "9" || el._fsCompactTimer)) {
+          if (el && (el.dataset.fsPetVer !== "10" || el._fsCompactTimer)) {
             try {
+              if (typeof el._fsUnbindDrag === "function") el._fsUnbindDrag();
               if (el._fsBlinkTimer) win.clearInterval(el._fsBlinkTimer);
               if (el._fsTipTimer) win.clearInterval(el._fsTipTimer);
               if (el._fsCompactTimer) win.clearInterval(el._fsCompactTimer);
@@ -498,7 +725,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           if (!el) {
             el = doc.createElement("div");
             el.id = ID;
-            el.dataset.fsPetVer = "9";
+            el.dataset.fsPetVer = "10";
             el.innerHTML = `
               <div class="fs-kitty__shell" title="${hint}" data-art="svg">
                 <div class="fs-kitty__crt">
@@ -515,62 +742,19 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
               position: "fixed",
               zIndex: "1000001",
               width: W + "px",
+              height: H + "px",
               cursor: "grab",
               userSelect: "none",
               webkitUserSelect: "none",
               touchAction: "none",
+              pointerEvents: "auto",
               fontFamily: "ui-rounded, ui-sans-serif, system-ui, sans-serif",
               transition: "none",
             });
             doc.body.appendChild(el);
 
-            let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0, activePtr = null;
-            const onPointerDown = (e) => {
-              if (e.button != null && e.button !== 0) return;
-              dragging = true;
-              moved = false;
-              activePtr = e.pointerId;
-              sx = e.clientX;
-              sy = e.clientY;
-              const rect = el.getBoundingClientRect();
-              ox = rect.left;
-              oy = rect.top;
-              el.classList.add("fs-kitty--dragging");
-              el.style.cursor = "grabbing";
-              el.style.transition = "none";
-              try { el.setPointerCapture(e.pointerId); } catch (err) {}
-              e.preventDefault();
-              e.stopPropagation();
-            };
-            const onPointerMove = (e) => {
-              if (!dragging || (activePtr != null && e.pointerId !== activePtr)) return;
-              const dx = e.clientX - sx, dy = e.clientY - sy;
-              if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-              el.style.left = clamp(ox + dx, MARGIN, win.innerWidth - W - MARGIN) + "px";
-              el.style.top = clamp(oy + dy, MARGIN, win.innerHeight - H - MARGIN) + "px";
-              el.style.right = "auto";
-              el.style.bottom = "auto";
-              e.preventDefault();
-            };
-            const onPointerUp = (e) => {
-              if (!dragging || (activePtr != null && e.pointerId !== activePtr)) return;
-              dragging = false;
-              activePtr = null;
-              el.classList.remove("fs-kitty--dragging");
-              el.style.cursor = "grab";
-              try { el.releasePointerCapture(e.pointerId); } catch (err) {}
-              const rect = el.getBoundingClientRect();
-              applyPos(el, rect.left, rect.top, W, H);
-              if (!moved) openChat();
-            };
-            el.addEventListener("pointerdown", onPointerDown);
-            el.addEventListener("pointermove", onPointerMove);
-            el.addEventListener("pointerup", onPointerUp);
-            el.addEventListener("pointercancel", onPointerUp);
-            el.addEventListener("dragstart", (e) => e.preventDefault());
-
             el._fsBlinkTimer = win.setInterval(() => {
-              if (dragging || dialogOpen()) return;
+              if ((el._fsIsDragging && el._fsIsDragging()) || dialogOpen()) return;
               const shell = el.querySelector(".fs-kitty__shell");
               if (!shell || shell.getAttribute("data-mood") !== "idle") return;
               shell.setAttribute("data-blink", "1");
@@ -585,7 +769,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
 
             let tipIdx = 0;
             el._fsTipTimer = win.setInterval(() => {
-              if (dragging || dialogOpen()) return;
+              if ((el._fsIsDragging && el._fsIsDragging()) || dialogOpen()) return;
               const shell = el.querySelector(".fs-kitty__shell");
               const bubble = el.querySelector(".fs-kitty__bubble");
               if (!shell || !bubble) return;
@@ -602,7 +786,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             }, 28000);
 
             win.addEventListener("resize", () => {
-              if (dragging) return;
+              if (el._fsIsDragging && el._fsIsDragging()) return;
               const rect = el.getBoundingClientRect();
               applyPos(el, rect.left, rect.top, rect.width, rect.height);
             });
@@ -617,7 +801,10 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             doc.addEventListener("scroll", markActive, {passive: true});
             el._fsIdleTimer = win.setInterval(() => {
               const shell = el.querySelector(".fs-kitty__shell");
-              if (!shell || dragging || dialogOpen()) { lastActive = Date.now(); return; }
+              if (!shell || (el._fsIsDragging && el._fsIsDragging()) || dialogOpen()) {
+                lastActive = Date.now();
+                return;
+              }
               const base = shell.getAttribute("data-base-mood") || "idle";
               const idleFor = Date.now() - lastActive;
               const nowSleeping = shell.getAttribute("data-mood") === "sleeping";
@@ -644,6 +831,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
               }
             } catch (e) {}
           }
+
+          // 每次 iframe 脚本重跑都重绑：旧 iframe 销毁后监听会失效
+          bindPetInteractions(el);
 
           const tagEl = el.querySelector(".fs-kitty__tag");
           const shell = el.querySelector(".fs-kitty__shell");
@@ -869,12 +1059,15 @@ def _keep_dialog_open() -> None:
 def _on_dialog_dismiss() -> None:
     st.session_state._fs_pet_dialog_session = False
     st.session_state._fs_pet_open = False
+    # 下次打开时按当前档位重新同步控件，并回写完整对话页的档位展示
+    st.session_state.pop("_fs_llm_profile_pet", None)
+    st.session_state._fs_llm_profile_page = st.session_state.get("_fs_llm_profile", "chat")
     if st.session_state.get("_fs_pet_mood") in {"thinking", "typing", "happy", "excited"}:
         st.session_state._fs_pet_mood = "idle"
 
 
 @st.dialog(
-    tr("Anya · 投研助手", "Ning · Research Agent"),
+    tr("智能投资助手", "Your Stock Advisor"),
     width="large",
     on_dismiss=_on_dialog_dismiss,
 )
@@ -904,17 +1097,21 @@ def _chat_dialog() -> None:
             )
         )
 
+    # 与完整对话页可能同屏，控件 key 必须唯一；档位值统一写回 _fs_llm_profile。
     st.session_state.setdefault("_fs_llm_profile", "chat")
+    if "_fs_llm_profile_pet" not in st.session_state:
+        st.session_state._fs_llm_profile_pet = st.session_state._fs_llm_profile
     st.segmented_control(
         tr("模型档位", "LLM profile"),
         options=["chat", "reasoner"],
-        key="_fs_llm_profile",
+        key="_fs_llm_profile_pet",
         format_func=lambda v: tr(
-            "快速对话 · deepseek-chat" if v == "chat" else "强推理 · deepseek-reasoner",
-            "Fast · deepseek-chat" if v == "chat" else "Reasoner · deepseek-reasoner",
+            "快速对话" if v == "chat" else "强推理",
+            "Fast" if v == "chat" else "Reasoner",
         ),
         width="stretch",
     )
+    st.session_state._fs_llm_profile = st.session_state.get("_fs_llm_profile_pet") or "chat"
     # 切换档位时保持弹层
     if st.session_state.get("_fs_pet_dialog_session"):
         _keep_dialog_open()

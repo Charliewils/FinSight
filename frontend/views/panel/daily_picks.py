@@ -109,7 +109,7 @@ def _legend() -> None:
         <aside class="dp-legend">
           <div class="dp-legend__title">
             {lucide("help-circle", 14)}
-            <span>{tr("怎么看这些数字", "How to read the numbers")}</span>
+            <span>{tr("排名指标解释", "How to read the numbers")}</span>
           </div>
           <div class="dp-legend__grid">{cards}</div>
         </aside>
@@ -176,7 +176,7 @@ def _render_search(pool: pd.DataFrame, *, display_k: int, n_universe: int) -> No
             <div class="dp-find__icon">{lucide("search", 18)}</div>
             <div>
               <p class="dp-find__eyebrow">{tr("快速查找", "Quick lookup")}</p>
-              <h2>{tr("这只股票今天排第几？", "Where does this stock rank today?")}</h2>
+              <h2>{tr("搜搜某只股票的今日排名", "get today's stock rank")}</h2>
               <p class="dp-find__sub">{tr(
                   "输入股票名称或代码（如 贵州茅台 / 600519），查看它在今日股票池中的排名。",
                   "Enter a name or ticker (e.g. Kweichow Moutai / 600519) to see today’s universe rank.",
@@ -360,7 +360,7 @@ def _render_explain_body(df: pd.DataFrame, selected: str | None, backend: str | 
 
 def render():
     page_header(
-        tr("每日 Alpha 推荐", "Daily Stock Recommendations"),
+        tr("每日股票推荐", "Daily Stock Recommendations"),
         tr("先查一只股票排第几，再浏览今日推荐短名单。",
            "Look up a stock’s rank, then browse today’s shortlist."),
         eyebrow="Panel · Recommendations Desk",
@@ -374,7 +374,10 @@ def render():
         if models:
             options = [m["model_id"] for m in models]
             labels = {
-                m["model_id"]: f"{m['model_id']}（{_BACKEND_LABELS.get(m.get('backend'), m.get('type', m.get('backend', '?')))}）"
+                m["model_id"]: _BACKEND_LABELS.get(
+                    m.get("backend"),
+                    m.get("type", m.get("backend", m["model_id"])),
+                )
                 for m in models
             }
             preferred = next(

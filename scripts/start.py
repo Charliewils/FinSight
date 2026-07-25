@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -24,6 +25,46 @@ UI_PORT = int(os.environ.get("UI_PORT", "8600"))
 API_BASE = f"http://{API_HOST}:{API_PORT}"
 UI_URL = f"http://{API_HOST}:{UI_PORT}"
 DETECTIVE_URL = f"{API_BASE}/static/market_detective/"
+
+
+def _port_in_use(port: int, host: str = "127.0.0.1") -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.4)
+        return sock.connect_ex((host, port)) == 0
+
+
+def _pids_on_port(port: int) -> list[str]:
+    try:
+        out = subprocess.check_output(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return []
+    return [p.strip() for p in out.splitlines() if p.strip()]
+
+
+def _ensure_ports_free() -> None:
+    """启动前检查端口；被占用时打印明确提示后退出。"""
+    busy: list[tuple[str, int, list[str]]] = []
+    for name, port in (("API", API_PORT), ("UI", UI_PORT)):
+        if _port_in_use(port) or _port_in_use(port, "0.0.0.0"):
+            busy.append((name, port, _pids_on_port(port)))
+    if not busy:
+        return
+    print("端口已被占用，无法启动：", file=sys.stderr)
+    for name, port, pids in busy:
+        who = f" PID {', '.join(pids)}" if pids else ""
+        print(f"  · {name} :{port}{who}", file=sys.stderr)
+    print(
+        "处理方式：关掉上次的 start.py（Ctrl+C），或执行：\n"
+        f"  kill {' '.join(pid for _, _, pids in busy for pid in pids)}".rstrip()
+        + "\n"
+        "也可换端口：UI_PORT=8601 API_PORT=8001 .venv/bin/python scripts/start.py",
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
 
 
 def _prefer_venv_python() -> None:
@@ -69,10 +110,19 @@ def _wait_http(url: str, timeout_s: float = 45.0) -> bool:
 
 
 def main() -> int:
+    # 避免后台/管道启动时横幅长时间缓冲不显示
+    try:
+        sys.stdout.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
+        sys.stderr.reconfigure(line_buffering=True)  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
     _prefer_venv_python()
     if not (ROOT / "backend" / "main.py").exists():
         print("请在 FinSight 仓库根目录运行：.venv/bin/python scripts/start.py", file=sys.stderr)
         return 1
+
+    _ensure_ports_free()
 
     py = sys.executable
     reload = os.environ.get("FINSIGHT_RELOAD", "").strip() in {"1", "true", "yes"}

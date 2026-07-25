@@ -6,7 +6,7 @@ from frontend.i18n import tr
 from frontend.ui import alert_row, page_header
 from frontend.ui.agent_context import context_caption, get_agent_context
 from frontend.ui.agent_stream import stream_chat_events
-from frontend.ui.chat_render import normalize_message, render_assistant_message
+from frontend.ui.chat_render import ThinkingPanel, normalize_message, render_assistant_message
 from frontend.ui.desk_pet import push_pet_mood
 
 
@@ -55,17 +55,23 @@ def render() -> None:
             "Tip: open Alpha / Risk / Model pages first so “why this name?” has page context.",
         ))
 
+    # 与桌宠弹窗可能同屏，控件 key 必须唯一；档位值统一写回 _fs_llm_profile。
     st.session_state.setdefault("_fs_llm_profile", "chat")
+    if "_fs_llm_profile_page" not in st.session_state:
+        st.session_state._fs_llm_profile_page = st.session_state._fs_llm_profile
     st.segmented_control(
         tr("模型档位", "LLM profile"),
         options=["chat", "reasoner"],
-        key="_fs_llm_profile",
+        key="_fs_llm_profile_page",
         format_func=lambda v: tr(
-            "快速对话 · deepseek-chat" if v == "chat" else "强推理 · deepseek-reasoner",
-            "Fast · deepseek-chat" if v == "chat" else "Reasoner · deepseek-reasoner",
+            "快速对话" if v == "chat" else "强推理",
+            "Fast" if v == "chat" else "Reasoner",
         ),
         width="stretch",
     )
+    # 桌宠弹层打开时由弹层控件接管，避免同屏两个控件互相覆盖。
+    if not st.session_state.get("_fs_pet_dialog_session"):
+        st.session_state._fs_llm_profile = st.session_state.get("_fs_llm_profile_page") or "chat"
 
     cols = st.columns(len(_SUGGESTIONS))
     for col, (zh, en) in zip(cols, _SUGGESTIONS):
@@ -113,78 +119,64 @@ def _append_exchange(question: str) -> None:
     profile = st.session_state.get("_fs_llm_profile") or "chat"
     pet_slot = st.empty()
     push_pet_mood("thinking", pet_slot)
+    panel = ThinkingPanel(context_note=context_caption(ctx) if ctx else None)
 
-    with st.status(tr("思考中…", "Kitty is thinking…"), expanded=True) as status:
-        status.write(tr("解析问题 / 读取当前页上下文", "Parse question / page context"))
-        if ctx:
-            status.write(context_caption(ctx))
-        answer = ""
-        cards: list = []
-        tools: list = []
-        engine = "rules"
-        llm_profile_used = None
-        llm_model_used = None
-        mood_final = "happy"
-        try:
-            for event in stream_chat_events(
-                question, history=history, page_context=ctx, llm_profile=profile
-            ):
-                etype = event.get("event")
-                if etype == "thinking":
-                    push_pet_mood("thinking", pet_slot)
-                    status.write(event.get("message") or "…")
-                elif etype == "tool_start":
-                    push_pet_mood("thinking", pet_slot)
-                    status.write(tr(f"正在调用 {event.get('tool')}…", f"Calling {event.get('tool')}…"))
-                elif etype == "tool_done":
-                    status.write(
-                        tr(
-                            f"{event.get('tool')} 完成（{event.get('status')}）",
-                            f"{event.get('tool')} done ({event.get('status')})",
-                        )
-                    )
-                elif etype == "token":
-                    push_pet_mood("typing", pet_slot)
-                    answer += event.get("delta") or ""
-                elif etype == "done":
-                    answer = event.get("answer") or answer
-                    cards = event.get("cards") or []
-                    tools = event.get("tools_used") or []
-                    engine = event.get("engine") or "rules"
-                    llm_profile_used = event.get("llm_profile")
-                    llm_model_used = event.get("llm_model")
-                    mood_final = event.get("mood") or "happy"
-                elif etype == "error":
-                    raise RuntimeError(event.get("error") or "unknown stream error")
+    answer = ""
+    cards: list = []
+    tools: list = []
+    engine = "rules"
+    llm_profile_used = None
+    llm_model_used = None
+    mood_final = "happy"
+    try:
+        for event in stream_chat_events(
+            question, history=history, page_context=ctx, llm_profile=profile
+        ):
+            etype = event.get("event")
+            if etype == "thinking":
+                push_pet_mood("thinking", pet_slot)
+                panel.on_thinking(event.get("message"))
+            elif etype == "tool_start":
+                push_pet_mood("thinking", pet_slot)
+                panel.on_tool_start(event.get("tool"))
+            elif etype == "tool_done":
+                panel.on_tool_done(event.get("tool"), event.get("status"))
+            elif etype == "token":
+                push_pet_mood("typing", pet_slot)
+                panel.on_typing()
+                answer += event.get("delta") or ""
+            elif etype == "done":
+                answer = event.get("answer") or answer
+                cards = event.get("cards") or []
+                tools = event.get("tools_used") or []
+                engine = event.get("engine") or "rules"
+                llm_profile_used = event.get("llm_profile")
+                llm_model_used = event.get("llm_model")
+                mood_final = event.get("mood") or "happy"
+            elif etype == "error":
+                raise RuntimeError(event.get("error") or "unknown stream error")
 
-            if tools:
-                status.write(tr(f"已调用：{', '.join(tools)}", f"Used: {', '.join(tools)}"))
-            status.write(
-                tr(
-                    f"引擎 {engine} · {llm_model_used or '—'}",
-                    f"engine {engine} · {llm_model_used or '—'}",
-                )
-            )
-            status.update(label=tr("完成", "Done"), state="complete")
-            assistant = {
-                "role": "assistant",
-                "content": answer or tr("没有查到。", "No data."),
-                "cards": cards,
-                "tools_used": tools,
-                "engine": engine,
-                "llm_profile": llm_profile_used,
-                "llm_model": llm_model_used,
-            }
-            push_pet_mood(mood_final, pet_slot)
-        except Exception as exc:
-            status.update(label=tr("出错了", "Failed"), state="error")
-            assistant = {
-                "role": "assistant",
-                "content": tr(f"后端未启动或接口异常：{exc}", f"Backend unavailable: {exc}"),
-                "cards": [],
-                "tools_used": [],
-                "engine": "error",
-            }
-            push_pet_mood("confused", pet_slot)
+        panel.on_done(engine=engine, model=llm_model_used or profile)
+        assistant = {
+            "role": "assistant",
+            "content": answer or tr("没有查到。", "No data."),
+            "cards": cards,
+            "tools_used": tools,
+            "engine": engine,
+            "llm_profile": llm_profile_used,
+            "llm_model": llm_model_used,
+        }
+        push_pet_mood(mood_final, pet_slot)
+    except Exception as exc:
+        err = tr(f"后端未启动或接口异常：{exc}", f"Backend unavailable: {exc}")
+        panel.on_error(err)
+        assistant = {
+            "role": "assistant",
+            "content": err,
+            "cards": [],
+            "tools_used": [],
+            "engine": "error",
+        }
+        push_pet_mood("confused", pet_slot)
     st.session_state.chat_history.append(assistant)
     st.session_state._fs_pet_chat = list(st.session_state.chat_history)
