@@ -19,6 +19,10 @@ PLOTLY_COLORS = {
     "ink": "#0F172A",
     "primary": "#2563EB",
     "amber": "#2563EB",  # legacy key → primary accent
+    # China-market convention: red = up, green = down.  ``bid`` and ``ask``
+    # remain semantic UI/risk colours for legacy non-market components.
+    "up": "#DC2626",
+    "down": "#16A34A",
     "bid": "#16A34A",
     "ask": "#DC2626",
     "signal": "#2563EB",

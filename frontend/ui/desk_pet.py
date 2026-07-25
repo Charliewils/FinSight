@@ -915,34 +915,6 @@ def render_desk_pet() -> None:
     if mood in {"happy", "excited"} and not st.session_state.get("_fs_pet_dialog_session"):
         st.session_state._fs_pet_mood = "idle"
 
-    st.markdown(
-        f"<style>{_KITTY_PARENT_CSS}</style>\n"
-        """
-        <style>
-        .fs-pet-trigger button {
-          position: fixed !important;
-          right: 8px !important;
-          bottom: 8px !important;
-          z-index: 1 !important;
-          opacity: 0.01 !important;
-          width: 116px !important;
-          height: 116px !important;
-          border: none !important;
-          background: transparent !important;
-          box-shadow: none !important;
-          color: transparent !important;
-        }
-        .fs-kitty-quick-label {
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: #94a3b8;
-          margin: 0 0 6px;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
     with st.container():
         st.markdown('<div class="fs-pet-trigger">', unsafe_allow_html=True)
         if st.button(
