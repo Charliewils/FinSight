@@ -2597,7 +2597,21 @@ div[data-testid="stTextInput"]:has(input[aria-label="Search stock"]) {
   .dp-find__card { grid-template-columns: 1fr; gap: 8px; }
 }
 
-/* ---- Terminal Kitty desk pet trigger (fallback hit area) ---- */
+/* ---- Terminal Kitty desk pet trigger (fallback hit area; JS syncs left/top) ---- */
+.fs-pet-trigger button {
+  position: fixed !important;
+  right: 8px !important;
+  bottom: 8px !important;
+  z-index: 1 !important;
+  opacity: 0.01 !important;
+  width: 116px !important;
+  height: 116px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  pointer-events: none !important;
+}
 .fs-kitty-quick-label {
   font-size: 11px;
   letter-spacing: 0.08em;

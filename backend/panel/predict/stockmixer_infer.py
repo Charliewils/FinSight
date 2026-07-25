@@ -98,7 +98,14 @@ def load_stockmixer_model(meta: dict):
 
     codes: list[str] = list(ckpt["codes"])
     feature_names: list[str] = list(ckpt["feature_names"])
-    cfg = StockMixerConfig(**ckpt["cfg"])
+    # 只吸收 StockMixerConfig 认识的字段，避免旧/新 checkpoint 字段漂移直接炸
+    cfg_kwargs = {
+        k: v for k, v in dict(ckpt["cfg"]).items()
+        if k in StockMixerConfig.__dataclass_fields__
+    }
+    cfg = StockMixerConfig(**cfg_kwargs)
+    # 与权重训练时的特征列对齐：旧 ckpt 无 fund_missing 时不能因默认 True 多拼一维
+    cfg.fund_missing_mask = "fund_missing" in feature_names
     mean = np.asarray(ckpt["mean"], dtype=np.float32)
     std = np.asarray(ckpt["std"], dtype=np.float32)
 

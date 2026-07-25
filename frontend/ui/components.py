@@ -34,7 +34,7 @@ PLOTLY_CONFIG = {
 def apply_theme() -> None:
     """Inject global CSS (Streamlit remounts each run)."""
     css = _CSS_PATH.read_text(encoding="utf-8") if _CSS_PATH.exists() else ""
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    st.html(f"<style>{css}</style>")
 
 
 def sidebar_brand() -> None:

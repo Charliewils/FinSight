@@ -1,4 +1,3 @@
-"""终端小猫桌宠：可拖动入口 + 感知页面上下文的对话弹层。"""
 from __future__ import annotations
 
 import json
@@ -21,8 +20,20 @@ LOADING_MOOD = "loading"
 # 桌宠挂在 parent body 上，样式必须进主页面（components.html 的 <style> 只在 iframe 里）
 _KITTY_PARENT_CSS = """
 #fs-terminal-kitty {
-  width: 109px !important;
+  width: 96px !important;
+  height: 96px !important;
   overflow: visible !important;
+  touch-action: none !important;
+  cursor: grab !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+#fs-terminal-kitty.fs-kitty--dragging {
+  cursor: grabbing !important;
+  z-index: 1000002 !important;
+}
+#fs-terminal-kitty.fs-kitty--dragging .fs-kitty__crt {
+  animation: none !important;
 }
 #fs-terminal-kitty .fs-kitty__shell {
   position: relative !important;
@@ -30,10 +41,16 @@ _KITTY_PARENT_CSS = """
 }
 #fs-terminal-kitty .fs-kitty__crt {
   position: relative !important;
+  box-sizing: border-box !important;
+  width: 96px !important;
+  height: 96px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   overflow: hidden !important;
   background: linear-gradient(165deg, #fff7fb 0%, #ffe4ef 48%, #fecdd3 100%);
   border: 1px solid #fda4af;
-  border-radius: 18px !important;
+  border-radius: 50% !important;
   padding: 5px !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
   animation: fsKittyBob 2.8s ease-in-out infinite;
@@ -45,13 +62,22 @@ _KITTY_PARENT_CSS = """
   max-width: 86px !important;
   max-height: 86px !important;
   object-fit: contain !important;
+  object-position: center center !important;
   display: block !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+  pointer-events: none !important;
 }
 #fs-terminal-kitty .fs-kitty__avatar {
+  width: 86px !important;
+  height: 86px !important;
+  min-width: 86px !important;
   min-height: 86px !important;
   display: flex !important;
   justify-content: center;
   align-items: center;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
 }
 #fs-terminal-kitty .fs-kitty__tag { display: none !important; }
 #fs-terminal-kitty .fs-kitty__bubble {
@@ -141,7 +167,7 @@ def _ask_agent(prompt: str) -> dict:
     pet_slot = st.empty()
     push_pet_mood("thinking", pet_slot)
 
-    with st.status(tr("小猫思考中…", "Kitty is thinking…"), expanded=True) as status:
+    with st.status(tr("思考中…", "Kitty is thinking…"), expanded=True) as status:
         status.write(tr("解析问题 / 读取当前页上下文", "Parse question / page context"))
         if ctx:
             status.write(context_caption(ctx))
@@ -228,8 +254,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
     用于一次性提醒（不改变桌宠的「真实」表情，展示后自动恢复）。
     """
     label = tr("Anya", "Ning")
-    hint = tr("点我提问", "Ask me")
+    hint = tr("拖我换位 · 点我提问", "Drag me · tap to ask")
     tips = [
+        tr("按住我可以拖到任意位置", "Hold and drag me anywhere"),
         tr("要看今日 Alpha 吗？", "Check today's Alpha?"),
         tr("问问组合风险？", "Ask about portfolio risk?"),
         tr("术语不懂可以问我", "Ask me about terms"),
@@ -250,8 +277,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           const SNAP = 16;
           const MARGIN = 8;
           // 相对上一版 84×66 再放大约 1.3 倍
-          const W = 109;
-          const H = 125;
+          // 圆形粉框直径约 96px；外层略留边方便拖拽命中
+          const W = 96;
+          const H = 96;
           const IDLE_SLEEP_MS = 90000;
 
           const label = """ + json.dumps(label) + """;
@@ -310,22 +338,45 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             if (maxT - T < SNAP) T = maxT;
             return { left: L, top: T };
           }
-          function applyPos(el, left, top, width, height) {
+          function findTriggerBtn() {
+            return Array.from(doc.querySelectorAll("button")).find(b => {
+              const t = (b.innerText || "").trim();
+              return t.includes("打开Anya") || t.includes("打开终端") || t.includes("Open Ning");
+            });
+          }
+          function syncTrigger(left, top) {
+            const btn = findTriggerBtn();
+            if (!btn) return;
+            Object.assign(btn.style, {
+              position: "fixed",
+              left: left + "px",
+              top: top + "px",
+              right: "auto",
+              bottom: "auto",
+              width: W + "px",
+              height: H + "px",
+              zIndex: "1",
+              opacity: "0.01",
+              pointerEvents: "none",
+            });
+          }
+          function applyPos(node, left, top, width, height) {
             const s = snapEdge(left, top, width, height);
-            el.style.left = s.left + "px";
-            el.style.top = s.top + "px";
-            el.style.right = "auto";
-            el.style.bottom = "auto";
+            node.style.left = s.left + "px";
+            node.style.top = s.top + "px";
+            node.style.right = "auto";
+            node.style.bottom = "auto";
             savePos(s.left, s.top);
+            syncTrigger(s.left, s.top);
             return s;
           }
           function openChat() {
-            const buttons = Array.from(doc.querySelectorAll("button"));
-            const btn = buttons.find(b => {
-              const t = (b.innerText || "").trim();
-              return t.includes("打开阿宁") || t.includes("打开Anya") || t.includes("打开终端小猫") || t.includes("Open Ning");
-            });
-            if (btn) btn.click();
+            const btn = findTriggerBtn();
+            if (btn) {
+              btn.style.pointerEvents = "auto";
+              btn.click();
+              btn.style.pointerEvents = "none";
+            }
           }
           function spriteUrl(name) { return assetBase + "/" + name + ".png?v=" + spriteVersion; }
           function probeSprite(name) {
@@ -386,9 +437,10 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             shell.setAttribute("data-art", "sprite");
             let img = avatar.querySelector(".fs-kitty__sprite");
             if (!img) {
-              avatar.innerHTML = '<img class="fs-kitty__sprite" alt="" />';
+              avatar.innerHTML = '<img class="fs-kitty__sprite" alt="" draggable="false" />';
               img = avatar.querySelector(".fs-kitty__sprite");
             }
+            img.draggable = false;
             img.style.width = SPRITE_PX + "px";
             img.style.height = SPRITE_PX + "px";
             img.style.maxWidth = SPRITE_PX + "px";
@@ -432,7 +484,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
 
           let el = doc.getElementById(ID);
           // 旧版脚本可能还挂着「自动缩角」定时器；尺寸大改版时直接重建，避免缩到角落/消失
-          if (el && (el.dataset.fsPetVer !== "7" || el._fsCompactTimer)) {
+          if (el && (el.dataset.fsPetVer !== "9" || el._fsCompactTimer)) {
             try {
               if (el._fsBlinkTimer) win.clearInterval(el._fsBlinkTimer);
               if (el._fsTipTimer) win.clearInterval(el._fsTipTimer);
@@ -446,7 +498,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           if (!el) {
             el = doc.createElement("div");
             el.id = ID;
-            el.dataset.fsPetVer = "7";
+            el.dataset.fsPetVer = "9";
             el.innerHTML = `
               <div class="fs-kitty__shell" title="${hint}" data-art="svg">
                 <div class="fs-kitty__crt">
@@ -465,48 +517,57 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
               width: W + "px",
               cursor: "grab",
               userSelect: "none",
+              webkitUserSelect: "none",
+              touchAction: "none",
               fontFamily: "ui-rounded, ui-sans-serif, system-ui, sans-serif",
               transition: "none",
             });
             doc.body.appendChild(el);
 
-            let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-            const onDown = (e) => {
-              const p = e.touches ? e.touches[0] : e;
-              dragging = true; moved = false;
-              sx = p.clientX; sy = p.clientY;
+            let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0, activePtr = null;
+            const onPointerDown = (e) => {
+              if (e.button != null && e.button !== 0) return;
+              dragging = true;
+              moved = false;
+              activePtr = e.pointerId;
+              sx = e.clientX;
+              sy = e.clientY;
               const rect = el.getBoundingClientRect();
-              ox = rect.left; oy = rect.top;
+              ox = rect.left;
+              oy = rect.top;
+              el.classList.add("fs-kitty--dragging");
               el.style.cursor = "grabbing";
               el.style.transition = "none";
+              try { el.setPointerCapture(e.pointerId); } catch (err) {}
               e.preventDefault();
+              e.stopPropagation();
             };
-            const onMove = (e) => {
-              if (!dragging) return;
-              const p = e.touches ? e.touches[0] : e;
-              const dx = p.clientX - sx, dy = p.clientY - sy;
+            const onPointerMove = (e) => {
+              if (!dragging || (activePtr != null && e.pointerId !== activePtr)) return;
+              const dx = e.clientX - sx, dy = e.clientY - sy;
               if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-              const rect = el.getBoundingClientRect();
-              el.style.left = clamp(ox + dx, MARGIN, win.innerWidth - rect.width - MARGIN) + "px";
-              el.style.top = clamp(oy + dy, MARGIN, win.innerHeight - rect.height - MARGIN) + "px";
+              el.style.left = clamp(ox + dx, MARGIN, win.innerWidth - W - MARGIN) + "px";
+              el.style.top = clamp(oy + dy, MARGIN, win.innerHeight - H - MARGIN) + "px";
               el.style.right = "auto";
               el.style.bottom = "auto";
+              e.preventDefault();
             };
-            const onUp = () => {
-              if (!dragging) return;
+            const onPointerUp = (e) => {
+              if (!dragging || (activePtr != null && e.pointerId !== activePtr)) return;
               dragging = false;
+              activePtr = null;
+              el.classList.remove("fs-kitty--dragging");
               el.style.cursor = "grab";
-              el.style.transition = "none";
+              try { el.releasePointerCapture(e.pointerId); } catch (err) {}
               const rect = el.getBoundingClientRect();
-              applyPos(el, rect.left, rect.top, rect.width, rect.height);
+              applyPos(el, rect.left, rect.top, W, H);
               if (!moved) openChat();
             };
-            el.addEventListener("mousedown", onDown);
-            el.addEventListener("touchstart", onDown, {passive: false});
-            doc.addEventListener("mousemove", onMove);
-            doc.addEventListener("touchmove", onMove, {passive: false});
-            doc.addEventListener("mouseup", onUp);
-            doc.addEventListener("touchend", onUp);
+            el.addEventListener("pointerdown", onPointerDown);
+            el.addEventListener("pointermove", onPointerMove);
+            el.addEventListener("pointerup", onPointerUp);
+            el.addEventListener("pointercancel", onPointerUp);
+            el.addEventListener("dragstart", (e) => e.preventDefault());
 
             el._fsBlinkTimer = win.setInterval(() => {
               if (dragging || dialogOpen()) return;
@@ -589,6 +650,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           const bubble = el.querySelector(".fs-kitty__bubble");
           if (tagEl) tagEl.textContent = label;
           if (shell) {
+            shell.setAttribute("title", hint);
             shell.setAttribute("data-base-mood", mood);
             shell.setAttribute("data-mood", mood);
             shell.removeAttribute("data-blink");
@@ -603,6 +665,11 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
             }
           }
           if (bubble && bubble.getAttribute("data-mode") !== "tip") bubble.textContent = hint;
+          // 每次脚本重跑时同步隐形点击热区到当前拖拽位置
+          {
+            const rect = el.getBoundingClientRect();
+            syncTrigger(rect.left, rect.top);
+          }
 
           if ((mood === "happy" || mood === "excited") && !dialogOpen()) {
             el.classList.add("fs-kitty--cheer");
@@ -621,11 +688,17 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           }
           .fs-kitty__crt {
             position: relative;
+            box-sizing: border-box;
+            width: 96px;
+            height: 96px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             overflow: hidden;
             background: linear-gradient(165deg, #fff7fb 0%, #ffe4ef 48%, #fecdd3 100%);
             border: 1px solid #fda4af;
-            border-radius: 16px;
-            padding: 4px;
+            border-radius: 50%;
+            padding: 5px;
             box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
             animation: fsKittyBob 2.8s ease-in-out infinite;
           }
@@ -915,40 +988,14 @@ def render_desk_pet() -> None:
     if mood in {"happy", "excited"} and not st.session_state.get("_fs_pet_dialog_session"):
         st.session_state._fs_pet_mood = "idle"
 
-    st.markdown(
-        f"<style>{_KITTY_PARENT_CSS}</style>\n"
-        """
-        <style>
-        .fs-pet-trigger button {
-          position: fixed !important;
-          right: 8px !important;
-          bottom: 8px !important;
-          z-index: 1 !important;
-          opacity: 0.01 !important;
-          width: 116px !important;
-          height: 116px !important;
-          border: none !important;
-          background: transparent !important;
-          box-shadow: none !important;
-          color: transparent !important;
-        }
-        .fs-kitty-quick-label {
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: #94a3b8;
-          margin: 0 0 6px;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    # Streamlit 1.5x+ 会把 markdown 里的 <style> 当纯文本渲染；用 st.html 注入。
+    st.html(f"<style>{_KITTY_PARENT_CSS}</style>")
     with st.container():
         st.markdown('<div class="fs-pet-trigger">', unsafe_allow_html=True)
         if st.button(
             "打开Anya",
             key="_fs_pet_trigger_btn",
-            help=tr("打开投研助手Anya", "Open research buddy Ning"),
+            help=tr("拖动 Anya 换位置，点击打开对话", "Drag Anya to move; click to chat"),
         ):
             st.session_state._fs_pet_open = True
             st.session_state._fs_pet_dialog_session = True

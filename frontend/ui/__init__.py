@@ -18,7 +18,6 @@ from frontend.ui.components import (
     ticker_bar,
 )
 from frontend.ui.icons import lucide
-from frontend.ui.nav import side_nav, top_nav
 
 __all__ = [
     "PLOTLY_COLORS",
@@ -35,8 +34,6 @@ __all__ = [
     "section_title",
     "show_plotly",
     "sidebar_brand",
-    "side_nav",
     "status_chip",
     "ticker_bar",
-    "top_nav",
 ]

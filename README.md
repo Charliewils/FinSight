@@ -85,7 +85,7 @@ Alpha 推荐与模型实验室依赖股票池与训练产物：
 
 报告默认写入 `data_cache/models_experimental/`。
 
-macOS 若要用真正的 LightGBM：`brew install libomp` 后重启后端（否则自动降级 HistGBM）。PyTorch 与 LightGBM/XGBoost 在 macOS 同进程可能冲突，benchmark 已用子进程隔离。
+macOS 若要用真正的 LightGBM：`brew install libomp` 后重启后端（否则自动降级 HistGBM）。PyTorch 与 LightGBM/XGBoost 在 macOS 同进程可能冲突：benchmark 与 Alpha 页的树模型推理都已用子进程隔离（避免切模型时把 API 进程打挂）。
 
 ---
 

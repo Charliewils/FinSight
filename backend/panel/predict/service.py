@@ -1,7 +1,12 @@
 """预测服务：批量推理、写入 predictions 表、Daily Picks / SHAP。"""
 from __future__ import annotations
 
+import json
 import logging
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -18,6 +23,44 @@ from backend.panel.predict.registry import (
 from backend.panel.predict.universe import load_constituents, load_panel
 
 logger = logging.getLogger(__name__)
+
+
+def _should_isolate_tree_infer() -> bool:
+    """是否必须把树模型推理放到子进程。
+
+    macOS 上 PyTorch 与 LightGBM 的 OpenMP 运行时同进程会 SIGSEGV（整站「无法连接」）。
+    只要当前进程已加载 torch，就必须隔离；在 Darwin 上默认也隔离，避免先 LGBM
+    后 StockMixer 时反向踩雷。
+    """
+    if "torch" in sys.modules:
+        return True
+    return sys.platform == "darwin"
+
+
+def _run_tree_infer_worker(args: list[str]) -> dict:
+    """在干净子进程里跑 tree_infer_worker，返回 result 字典。"""
+    with tempfile.TemporaryDirectory(prefix="finsight_tree_") as tmp:
+        out_path = Path(tmp) / "result.json"
+        cmd = [
+            sys.executable, "-m", "backend.panel.predict.tree_infer_worker",
+            *args, "--out", str(out_path),
+        ]
+        logger.info("树模型隔离推理: %s", " ".join(cmd))
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        if proc.returncode != 0 and not out_path.exists():
+            detail = (proc.stderr or proc.stdout or "").strip()[-2000:]
+            raise RuntimeError(
+                f"树模型子进程失败（exit={proc.returncode}）: {detail or '无输出'}"
+            )
+        payload = json.loads(out_path.read_text(encoding="utf-8"))
+        if not payload.get("ok"):
+            raise RuntimeError(payload.get("error") or "树模型子进程返回失败")
+        return payload["result"]
 
 
 def _pick_coverage_date(feats: pd.DataFrame, min_ratio: float = 0.5,
@@ -84,22 +127,16 @@ def _augment_scores(day: pd.DataFrame) -> pd.DataFrame:
     return day
 
 
-def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
-    """对最新交易日全市场打分，写库并返回 TopK。按模型 backend 分派到对应推理路径。"""
-    meta = _resolve_model_meta(model_id)
-    if meta.get("backend") == "stockmixer":
-        from backend.panel.predict.stockmixer_infer import predict_latest_stockmixer
-
-        day = predict_latest_stockmixer(meta, top_k=top_k)
-    else:
-        booster, feature_names, meta = load_booster(model_id)
-        day = _latest_feature_frame()
-        missing = [c for c in feature_names if c not in day.columns]
-        if missing:
-            raise RuntimeError(f"特征缺失: {missing[:5]}…")
-        X = day[feature_names].values
-        day = day.copy()
-        day["alpha_score"] = booster.predict(X)
+def predict_latest_tree_inplace(model_id: str | None = None, top_k: int = 20) -> dict:
+    """同进程树模型推理（仅应由干净子进程 / 未加载 torch 的进程调用）。"""
+    booster, feature_names, meta = load_booster(model_id)
+    day = _latest_feature_frame()
+    missing = [c for c in feature_names if c not in day.columns]
+    if missing:
+        raise RuntimeError(f"特征缺失: {missing[:5]}…")
+    X = day[feature_names].values
+    day = day.copy()
+    day["alpha_score"] = booster.predict(X)
 
     day = _augment_scores(day)
     as_of = str(pd.Timestamp(day["date"].iloc[0]).date())
@@ -115,6 +152,35 @@ def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
     return _format_picks_response(
         day, as_of=as_of, model_id=mid, backend=meta.get("backend"), top_k=top_k,
     )
+
+
+def predict_latest(model_id: str | None = None, top_k: int = 20) -> dict:
+    """对最新交易日全市场打分，写库并返回 TopK。按模型 backend 分派到对应推理路径。"""
+    meta = _resolve_model_meta(model_id)
+    if meta.get("backend") == "stockmixer":
+        from backend.panel.predict.stockmixer_infer import predict_latest_stockmixer
+
+        day = predict_latest_stockmixer(meta, top_k=top_k)
+        day = _augment_scores(day)
+        as_of = str(pd.Timestamp(day["date"].iloc[0]).date())
+        mid = meta["model_id"]
+        rows = [
+            {"date": as_of, "ts_code": r.ts_code, "model_id": mid,
+             "alpha_score": float(r.alpha_score), "rank_pct": float(r.rank_pct)}
+            for r in day.itertuples()
+        ]
+        db.init_db()
+        _save_predictions(rows)
+        return _format_picks_response(
+            day, as_of=as_of, model_id=mid, backend=meta.get("backend"), top_k=top_k,
+        )
+
+    if _should_isolate_tree_infer():
+        args = ["predict", "--top-k", str(int(top_k))]
+        if model_id:
+            args += ["--model-id", model_id]
+        return _run_tree_infer_worker(args)
+    return predict_latest_tree_inplace(model_id=model_id, top_k=top_k)
 
 
 def get_daily_picks(model_id: str | None = None, top_k: int = 20,
@@ -226,15 +292,9 @@ def _save_predictions(rows: list[dict]) -> None:
         )
 
 
-def explain_top_features(ts_code: str, model_id: str | None = None,
-                         top_n: int = 8) -> dict:
-    """用特征对预测的局部贡献做简化解释（增益近似 / 可选 SHAP）。"""
-    meta = _resolve_model_meta(model_id)
-    if meta.get("backend") == "stockmixer":
-        from backend.panel.predict.stockmixer_infer import explain_top_features_stockmixer
-
-        return explain_top_features_stockmixer(meta, ts_code, top_n=top_n)
-
+def explain_top_features_tree_inplace(ts_code: str, model_id: str | None = None,
+                                      top_n: int = 8) -> dict:
+    """同进程树模型解释（仅应由干净子进程 / 未加载 torch 的进程调用）。"""
     booster, feature_names, meta = load_booster(model_id)
     day = _latest_feature_frame()
     row = day[day["ts_code"] == ts_code]
@@ -253,6 +313,23 @@ def explain_top_features(ts_code: str, model_id: str | None = None,
             for k, v in contrib.items()
         ],
     }
+
+
+def explain_top_features(ts_code: str, model_id: str | None = None,
+                         top_n: int = 8) -> dict:
+    """用特征对预测的局部贡献做简化解释（增益近似 / 可选 SHAP）。"""
+    meta = _resolve_model_meta(model_id)
+    if meta.get("backend") == "stockmixer":
+        from backend.panel.predict.stockmixer_infer import explain_top_features_stockmixer
+
+        return explain_top_features_stockmixer(meta, ts_code, top_n=top_n)
+
+    if _should_isolate_tree_infer():
+        args = ["explain", "--ts-code", ts_code, "--top-n", str(int(top_n))]
+        if model_id:
+            args += ["--model-id", model_id]
+        return _run_tree_infer_worker(args)
+    return explain_top_features_tree_inplace(ts_code, model_id=model_id, top_n=top_n)
 
 
 def _feature_importance(booster, feature_names: list[str]) -> dict[str, float]:

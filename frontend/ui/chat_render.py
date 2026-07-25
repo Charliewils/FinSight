@@ -1,4 +1,3 @@
-"""终端小猫回答渲染：工具标签、新闻/术语卡片、伪流式输出。"""
 from __future__ import annotations
 
 import html

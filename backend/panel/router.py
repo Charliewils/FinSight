@@ -282,7 +282,6 @@ class ChatRequest(BaseModel):
 
 @router.post("/ai/chat")
 def ai_chat(req: ChatRequest):
-    """终端小猫：先工具后回答；可带页面上下文与结构化卡片。"""
     from backend.panel.agent import chat as agent_chat
 
     history = [m.model_dump() for m in (req.history or [])]

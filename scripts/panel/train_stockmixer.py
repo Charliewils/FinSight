@@ -32,6 +32,10 @@ def main():
     p.add_argument("--max-stocks", type=int, default=None, help="调试用：限制股票数量")
     p.add_argument("--train-years", type=float, default=3.0,
                   help="训练历史长度（年）。val/test 仍固定为近 6+6 月，只有 train_start 往前推")
+    p.add_argument("--min-listed-days", type=int, default=250,
+                  help="训练起点前最少历史交易日（默认250≈1年）")
+    p.add_argument("--freeze-codes-from-ckpt", type=str, default=None,
+                  help="从已有 .pt 读取 codes 并冻结股票池")
     p.add_argument("--lookback", type=int, default=16, help="滑动窗口长度 T")
     p.add_argument("--label-horizon", type=int, default=5,
                   help="预测目标前瞻天数（默认5，与当前多 seed/线上口径对齐；1日噪声过大）")
@@ -49,8 +53,13 @@ def main():
     p.add_argument("--use-fundamentals", action="store_true",
                   help="开启基本面因子（ROE/净利率/估值比率等，默认关闭：2026-07-23实测覆盖率"
                        "不足+加剧过拟合导致 RankIC 下降，见 config.py 注释）")
+    p.add_argument("--fund-fields", type=str, default=None,
+                  help="配合 --use-fundamentals：逗号分隔字段，覆盖默认 7 维")
     p.add_argument("--no-industry-neutralize", action="store_true",
                   help="配合 --use-fundamentals：关闭基本面因子的行业内截面标准化（默认开启）")
+    p.add_argument("--fund-missing-mask", action="store_true",
+                  help="配合 --use-fundamentals：附加 fund_missing 缺测掩码维（默认关闭；"
+                       "覆盖率不足时实测伤 RankIC，等覆盖 90%+ 再开）")
     p.add_argument("--use-ema", action="store_true",
                   help="启用权重 EMA（修复版：warmup 衰减 + 验证集直接评 EMA 权重）。默认关闭=基线行为")
     p.add_argument("--ema-decay", type=float, default=0.9, help="EMA 衰减上限（配合 --use-ema）")
@@ -65,10 +74,22 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
 
+    freeze_codes = None
+    if args.freeze_codes_from_ckpt:
+        import torch
+        ckpt = torch.load(args.freeze_codes_from_ckpt, map_location="cpu", weights_only=False)
+        freeze_codes = tuple(str(c) for c in ckpt["codes"])
+
+    fund_fields = None
+    if args.fund_fields:
+        fund_fields = tuple(s.strip() for s in args.fund_fields.split(",") if s.strip())
+
     cfg = StockMixerConfig(
         pool=args.pool,
         max_stocks=args.max_stocks,
         train_years=args.train_years,
+        min_listed_days=args.min_listed_days,
+        freeze_codes=freeze_codes,
         lookback=args.lookback,
         label_horizon=args.label_horizon,
         epochs=args.epochs,
@@ -81,7 +102,9 @@ def main():
         rank_loss_weight=args.rank_loss_weight,
         cross_sectional_norm=not args.no_cross_sectional_norm,
         use_fundamentals=args.use_fundamentals,
+        fundamental_fields=fund_fields,
         industry_neutralize_fundamentals=not args.no_industry_neutralize,
+        fund_missing_mask=args.fund_missing_mask,
         use_ema=args.use_ema,
         ema_decay=args.ema_decay,
         rankic_smooth_window=args.rankic_smooth_window,

@@ -5,3 +5,4 @@ __pycache__/
 data_cache/
 .DS_Store
 logs/
+frontend/static/desk_pet/_raw_original/

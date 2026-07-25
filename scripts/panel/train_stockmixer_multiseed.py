@@ -12,6 +12,9 @@
   .venv/bin/python scripts/panel/train_stockmixer_multiseed.py --seeds 42,43,44,45,46
   .venv/bin/python scripts/panel/train_stockmixer_multiseed.py --n-seeds 5 --seed-start 100
   .venv/bin/python scripts/panel/train_stockmixer_multiseed.py --max-stocks 60 --epochs 30   # 调试用小样本
+  .venv/bin/python scripts/panel/train_stockmixer_multiseed.py --train-years 5 --min-listed-days 120
+  .venv/bin/python scripts/panel/train_stockmixer_multiseed.py --train-years 5 \\
+      --freeze-codes-from-ckpt data_cache/models_experimental/stockmixer_multiseed_best.pt
 """
 from __future__ import annotations
 
@@ -28,10 +31,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+import torch
+
 from backend.panel.predict.experimental.stockmixer.config import StockMixerConfig
 from backend.panel.predict.experimental.stockmixer.train import run_stockmixer_multiseed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+
+def _load_freeze_codes(ckpt_path: str) -> tuple[str, ...]:
+    path = Path(ckpt_path)
+    if not path.exists():
+        raise FileNotFoundError(f"冻结股票池 checkpoint 不存在: {path}")
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    codes = ckpt.get("codes")
+    if not codes:
+        raise ValueError(f"checkpoint 中没有 codes 字段: {path}")
+    return tuple(str(c) for c in codes)
 
 
 def main():
@@ -41,6 +57,11 @@ def main():
     p.add_argument("--train-years", type=float, default=3.0,
                   help="训练历史长度（年）。val/test 仍固定为近 6+6 月，只有 train_start 往前推；"
                        "例如 --train-years 5 可与默认 3 年公平对比同一段验证/测试")
+    p.add_argument("--min-listed-days", type=int, default=250,
+                  help="训练起点前最少历史交易日（默认250≈1年）；降到120可放宽新股过滤")
+    p.add_argument("--freeze-codes-from-ckpt", type=str, default=None,
+                  help="从已有 .pt 读取 codes 并冻结股票池（跳过上市年限过滤，仍做覆盖率过滤）；"
+                       "用于「固定 276 只、只改 train_years」控变量消融")
     p.add_argument("--lookback", type=int, default=16, help="滑动窗口长度 T")
     p.add_argument("--label-horizon", type=int, default=5,
                   help="预测目标前瞻天数（默认5，与当前最佳结果对齐；1日噪声过大不推荐）")
@@ -58,8 +79,15 @@ def main():
     p.add_argument("--use-fundamentals", action="store_true",
                   help="开启基本面因子（ROE/净利率/估值比率等，默认关闭：2026-07-23实测覆盖率"
                        "不足+加剧过拟合导致 RankIC 下降，见 config.py 注释）")
+    p.add_argument("--fund-fields", type=str, default=None,
+                  help="配合 --use-fundamentals：逗号分隔字段，覆盖默认 7 维。"
+                       "可选 roe,net_margin,debt_ratio,rev_growth,profit_growth,ep_ratio,bp_ratio。"
+                       "例：--fund-fields ep_ratio,bp_ratio 或 --fund-fields roe")
     p.add_argument("--no-industry-neutralize", action="store_true",
                   help="配合 --use-fundamentals：关闭基本面因子的行业内截面标准化（默认开启）")
+    p.add_argument("--fund-missing-mask", action="store_true",
+                  help="配合 --use-fundamentals：附加 fund_missing 缺测掩码维（默认关闭；"
+                       "2026-07-25 在覆盖率≈70% 时实测伤 RankIC，等覆盖 90%+ 再开）")
     p.add_argument("--use-ema", action="store_true",
                   help="启用权重 EMA（修复版：warmup 衰减 + 验证集直接评 EMA 权重）。"
                        "默认关闭=基线行为，单独开启做消融")
@@ -84,10 +112,21 @@ def main():
     else:
         seeds = tuple(args.seed_start + i for i in range(args.n_seeds))
 
+    freeze_codes = None
+    if args.freeze_codes_from_ckpt:
+        freeze_codes = _load_freeze_codes(args.freeze_codes_from_ckpt)
+        logging.info("已从 %s 冻结股票池: %d 只", args.freeze_codes_from_ckpt, len(freeze_codes))
+
+    fund_fields = None
+    if args.fund_fields:
+        fund_fields = tuple(s.strip() for s in args.fund_fields.split(",") if s.strip())
+
     cfg = StockMixerConfig(
         pool=args.pool,
         max_stocks=args.max_stocks,
         train_years=args.train_years,
+        min_listed_days=args.min_listed_days,
+        freeze_codes=freeze_codes,
         lookback=args.lookback,
         label_horizon=args.label_horizon,
         epochs=args.epochs,
@@ -100,7 +139,9 @@ def main():
         rank_loss_weight=args.rank_loss_weight,
         cross_sectional_norm=not args.no_cross_sectional_norm,
         use_fundamentals=args.use_fundamentals,
+        fundamental_fields=fund_fields,
         industry_neutralize_fundamentals=not args.no_industry_neutralize,
+        fund_missing_mask=args.fund_missing_mask,
         use_ema=args.use_ema,
         ema_decay=args.ema_decay,
         rankic_smooth_window=args.rankic_smooth_window,

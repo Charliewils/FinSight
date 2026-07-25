@@ -1,4 +1,4 @@
-"""跨页面投研 Agent 上下文（供终端小猫感知当前页）。"""
+"""跨页面投研 Agent 上下文"""
 from __future__ import annotations
 
 from typing import Any

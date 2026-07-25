@@ -74,6 +74,28 @@ def _train_years_tag(train_years: float) -> str:
     return "ty" + str(train_years).replace(".", "p")
 
 
+def _run_tag(cfg: StockMixerConfig) -> str:
+    """组合实验标签，避免 5y+mld120 覆盖 5y+mld250 等结果。"""
+    parts = [_train_years_tag(cfg.train_years)]
+    if cfg.min_listed_days != 250:
+        parts.append(f"mld{cfg.min_listed_days}")
+    if cfg.freeze_codes:
+        parts.append(f"fz{len(cfg.freeze_codes)}")
+    if cfg.use_fundamentals:
+        fields = cfg.fundamental_fields
+        if fields is None:
+            parts.append("fund")
+        else:
+            parts.append("fund_" + "-".join(fields))
+        if cfg.fund_missing_mask:
+            parts.append("fmiss")
+        if abs(cfg.dropout - 0.1) > 1e-12:
+            parts.append(f"do{str(cfg.dropout).replace('.', 'p')}")
+        if abs(cfg.weight_decay - 1e-5) > 1e-15:
+            parts.append(f"wd{cfg.weight_decay:.0e}".replace("+", "").replace("-", "m"))
+    return "_".join(parts)
+
+
 # ============================================================
 # 训练 / 验证 / 测试一个 epoch
 # ============================================================
@@ -310,7 +332,7 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
     logger.info("=== [4/4] 测试集评估结果 ===")
     print(format_metrics("StockMixer 测试集（沪深300）", result["test_metrics"]))
 
-    ty_tag = _train_years_tag(cfg.train_years)
+    ty_tag = _run_tag(cfg)
     bounds = data.date_bounds
     date_bounds = {
         "train": [str(bounds[0].date()), str(bounds[1].date())],
@@ -325,7 +347,7 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
                "mean": data.mean, "std": data.std}
     torch.save(payload, ckpt_path)
     # 默认 3 年仍写兼容路径，避免 deploy --skip-training 找不到旧文件名
-    if abs(cfg.train_years - 3.0) < 1e-9:
+    if abs(cfg.train_years - 3.0) < 1e-9 and cfg.min_listed_days == 250 and not cfg.freeze_codes:
         compat = EXPERIMENTAL_DIR / "stockmixer_best.pt"
         torch.save(payload, compat)
         logger.info("模型权重已保存: %s（兼容副本 %s）", ckpt_path, compat)
@@ -336,6 +358,8 @@ def run_stockmixer(cfg: StockMixerConfig | None = None) -> dict:
         "model_type": "StockMixer",
         "pool": cfg.pool,
         "train_years": cfg.train_years,
+        "min_listed_days": cfg.min_listed_days,
+        "freeze_n_codes": len(cfg.freeze_codes) if cfg.freeze_codes else 0,
         "date_bounds": date_bounds,
         "n_stocks": data.n_stocks,
         "n_features": data.n_features,
@@ -424,7 +448,7 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         summary["RankIC"]["mean"], summary["RankIC"]["max"],
     )
 
-    ty_tag = _train_years_tag(cfg.train_years)
+    ty_tag = _run_tag(cfg)
     bounds = data.date_bounds
     date_bounds = {
         "train": [str(bounds[0].date()), str(bounds[1].date())],
@@ -438,7 +462,7 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         "mean": data.mean, "std": data.std,
     }
     torch.save(payload, ckpt_path)
-    if abs(cfg.train_years - 3.0) < 1e-9:
+    if abs(cfg.train_years - 3.0) < 1e-9 and cfg.min_listed_days == 250 and not cfg.freeze_codes:
         compat = EXPERIMENTAL_DIR / "stockmixer_multiseed_best.pt"
         torch.save(payload, compat)
         logger.info("%d-seed 集成权重已保存: %s（兼容副本 %s）", len(seeds), ckpt_path, compat)
@@ -449,6 +473,8 @@ def run_stockmixer_multiseed(cfg: StockMixerConfig | None = None,
         "model_type": "StockMixer-MultiSeed",
         "pool": cfg.pool,
         "train_years": cfg.train_years,
+        "min_listed_days": cfg.min_listed_days,
+        "freeze_n_codes": len(cfg.freeze_codes) if cfg.freeze_codes else 0,
         "date_bounds": date_bounds,
         "n_stocks": data.n_stocks,
         "n_features": data.n_features,

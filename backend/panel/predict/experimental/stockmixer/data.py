@@ -11,9 +11,9 @@
      长期停牌/数据覆盖率过低的股票整体剔除；
   4. 特征工程：开高低收相对上一日收盘的涨跌幅 + 成交量对数变化 +
      5/10 日均线相对收盘价的偏离度，共 F = 5 + len(ma_windows) 维量价特征；
-     `cfg.use_fundamentals=True`（默认开启）时额外拼接 7 维基本面因子（ROE/净利率/
-     资产负债率/营收增速/利润增速 + EPS、BVPS 衍生的估值比率），并按 `cfg.
-     industry_neutralize_fundamentals` 做行业内截面标准化（同行业股票互相比较）；
+     `cfg.use_fundamentals=True` 时额外拼接基本面因子（默认 7 维，可用
+     `fundamental_fields` 少维消融），并按 `industry_neutralize_fundamentals`
+     做行业内截面标准化；`fund_missing_mask=True` 时再拼一维缺测掩码；
   5. 标签为未来 `cfg.label_horizon` 日累计收益率（默认 1 日，可调大以对齐
      其他基线模型的 5 日 horizon、降低单日噪声）；用训练集统计量做 z-score
      标准化（避免验证/测试集信息泄露）；
@@ -85,12 +85,24 @@ def compute_date_bounds(dates_all: list[pd.Timestamp], cfg: StockMixerConfig):
 # ============================================================
 def _filter_stocks(panel: pd.DataFrame, cfg: StockMixerConfig,
                    train_start: pd.Timestamp, test_end: pd.Timestamp) -> pd.DataFrame:
-    # ---- 3.1 剔除上市不满 min_listed_days 交易日的新股 ----
-    hist_counts = panel.loc[panel["date"] < train_start, "ts_code"].value_counts()
-    eligible = set(hist_counts[hist_counts >= cfg.min_listed_days].index)
     n_before = panel["ts_code"].nunique()
-    logger.info("上市年限过滤：剔除 %d / %d 只（训练起点前历史 < %d 个交易日）",
-                n_before - len(eligible), n_before, cfg.min_listed_days)
+    if cfg.freeze_codes:
+        # 控变量消融：跳过上市年限过滤，强制使用指定股票池（仍做覆盖率过滤）
+        eligible = set(cfg.freeze_codes)
+        present = set(panel["ts_code"].unique())
+        missing = sorted(eligible - present)
+        eligible = eligible & present
+        logger.info("冻结股票池：指定 %d 只，行情中命中 %d 只（缺失 %d 只）",
+                    len(cfg.freeze_codes), len(eligible), len(missing))
+        if missing[:5]:
+            logger.warning("冻结池中无行情的示例: %s%s",
+                           missing[:5], " ..." if len(missing) > 5 else "")
+    else:
+        # ---- 3.1 剔除上市不满 min_listed_days 交易日的新股 ----
+        hist_counts = panel.loc[panel["date"] < train_start, "ts_code"].value_counts()
+        eligible = set(hist_counts[hist_counts >= cfg.min_listed_days].index)
+        logger.info("上市年限过滤：剔除 %d / %d 只（训练起点前历史 < %d 个交易日）",
+                    n_before - len(eligible), n_before, cfg.min_listed_days)
 
     warmup_days = cfg.lookback + max(cfg.ma_windows) + 5
     buffer_start = train_start - pd.Timedelta(days=int(warmup_days * 2.2))
@@ -171,18 +183,26 @@ def _build_fundamental_frames(panel: pd.DataFrame, dates_all: list[pd.Timestamp]
                        "本次训练跳过基本面特征，仅用量价特征")
         return [], []
 
+    if cfg.fundamental_fields is not None:
+        wanted = tuple(cfg.fundamental_fields)
+    else:
+        wanted = tuple(cfg.fundamental_quality_fields) + ("ep_ratio", "bp_ratio")
+    wanted_set = set(wanted)
+
     raw_frames: dict[str, pd.DataFrame] = {}
-    for field in cfg.fundamental_quality_fields:
+    for field in wanted:
+        if field in ("ep_ratio", "bp_ratio"):
+            continue
         if field not in fund_long.columns:
             continue
         wide = fund_long.pivot_table(index="date", columns="ts_code", values=field, aggfunc="last")
         raw_frames[field] = wide.reindex(index=dates_all, columns=codes)
 
-    if "eps" in fund_long.columns:
+    if "ep_ratio" in wanted_set and "eps" in fund_long.columns:
         eps_wide = fund_long.pivot_table(index="date", columns="ts_code", values="eps", aggfunc="last")
         eps_wide = eps_wide.reindex(index=dates_all, columns=codes)
         raw_frames["ep_ratio"] = (eps_wide / close_w).replace([np.inf, -np.inf], np.nan).clip(-1, 1)
-    if "bvps" in fund_long.columns:
+    if "bp_ratio" in wanted_set and "bvps" in fund_long.columns:
         bvps_wide = fund_long.pivot_table(index="date", columns="ts_code", values="bvps", aggfunc="last")
         bvps_wide = bvps_wide.reindex(index=dates_all, columns=codes)
         raw_frames["bp_ratio"] = (bvps_wide / close_w).replace([np.inf, -np.inf], np.nan).clip(-5, 5)
@@ -191,8 +211,10 @@ def _build_fundamental_frames(panel: pd.DataFrame, dates_all: list[pd.Timestamp]
     logger.info("基本面特征：%d/%d 只股票有覆盖（%.0f%%），字段=%s",
                 n_covered, len(codes), 100 * n_covered / max(len(codes), 1), list(raw_frames.keys()))
     if n_covered < len(codes):
-        logger.warning("基本面覆盖不全，缺失的 %d 只股票该组特征在标准化后会填 0（中性假设），"
-                       "建议运行 scripts/panel/fetch_fundamentals.py 补齐后重新训练", len(codes) - n_covered)
+        logger.warning("基本面覆盖不全，缺失的 %d 只股票该组特征在标准化后会填 0（中性假设）%s，"
+                       "建议运行 scripts/panel/fetch_fundamentals.py --csi300-missing 补齐后重新训练",
+                       len(codes) - n_covered,
+                       "；已附加 fund_missing 掩码" if cfg.fund_missing_mask else "")
 
     if cfg.industry_neutralize_fundamentals:
         industry_map = load_industry_map()
@@ -200,6 +222,17 @@ def _build_fundamental_frames(panel: pd.DataFrame, dates_all: list[pd.Timestamp]
     else:
         frames = list(raw_frames.values())
     names = [f"fund_{k}" for k in raw_frames.keys()]
+
+    # 缺测掩码：用行业中性化之前的原始 NaN 判断（中性化不会"创造"覆盖），
+    # 全部基本面字段均为 NaN → 1，否则 → 0。不参与行业中性化。
+    if cfg.fund_missing_mask and raw_frames:
+        stacked = np.stack([f.to_numpy(dtype=np.float32) for f in raw_frames.values()], axis=-1)
+        missing = np.isnan(stacked).all(axis=-1).astype(np.float32)  # [D, N]
+        frames.append(pd.DataFrame(missing, index=dates_all, columns=codes))
+        names.append("fund_missing")
+        logger.info("已附加 fund_missing 掩码：截面平均缺测率=%.1f%%",
+                    100.0 * float(missing.mean()))
+
     return frames, names
 
 
@@ -317,6 +350,11 @@ def prepare_dataset(cfg: StockMixerConfig) -> PreparedData:
     mean = np.nan_to_num(np.nanmean(train_vals, axis=0), nan=0.0)
     std = np.nan_to_num(np.nanstd(train_vals, axis=0), nan=1.0)
     std[std < 1e-8] = 1.0
+    # fund_missing 是 {0,1} 指示变量，保持原值不做 z-score（mean=0/std=1 等价恒等变换）
+    for i, name in enumerate(feature_names):
+        if name == "fund_missing":
+            mean[i] = 0.0
+            std[i] = 1.0
 
     feat_norm = (raw_feat_arr - mean) / std          # 缺失位置仍为 NaN
     feat_arr = np.nan_to_num(feat_norm, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)

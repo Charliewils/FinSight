@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
 
-from frontend.ui import apply_theme
+from frontend.ui.components import apply_theme
 from frontend.ui.desk_pet import render_desk_pet
 from frontend.ui.nav import side_nav
 from frontend.views.panel import ai_chat, daily_picks, model_compare, risk_management, stubs

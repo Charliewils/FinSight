@@ -1,4 +1,3 @@
-"""完整对话页：终端小猫 / AI 投研助手。"""
 from __future__ import annotations
 
 import streamlit as st
@@ -52,7 +51,7 @@ def render() -> None:
         st.info(cap)
     else:
         st.caption(tr(
-            "提示：先打开「每日 Alpha / 组合风险 / 模型对比」再来问「这只为什么上榜」，小猫会带上页面上下文。",
+            "提示：先打开「每日 Alpha / 组合风险 / 模型对比」再来问「这只为什么上榜」，会带上页面上下文。",
             "Tip: open Alpha / Risk / Model pages first so “why this name?” has page context.",
         ))
 
@@ -96,7 +95,7 @@ def render() -> None:
 
     if question := st.chat_input(
         tr(
-            "问问小猫：这只为什么上榜、术语、风险，或股票新闻…",
+            "问问：这只为什么上榜、术语、风险，或股票新闻…",
             "Ask kitty: why this rank, terms, risk, or news…",
         )
     ):
@@ -115,7 +114,7 @@ def _append_exchange(question: str) -> None:
     pet_slot = st.empty()
     push_pet_mood("thinking", pet_slot)
 
-    with st.status(tr("小猫思考中…", "Kitty is thinking…"), expanded=True) as status:
+    with st.status(tr("思考中…", "Kitty is thinking…"), expanded=True) as status:
         status.write(tr("解析问题 / 读取当前页上下文", "Parse question / page context"))
         if ctx:
             status.write(context_caption(ctx))

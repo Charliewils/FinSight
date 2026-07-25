@@ -21,6 +21,9 @@ class StockMixerConfig:
     pool: str = "csi300"                     # 沪深300 成分股
     max_stocks: int | None = None            # None = 使用全量成分股；调试可设小值（如 30）加速
     fetch_start: str = "20180101"            # akshare/tushare 拉取行情起点（需早于 train_start 以满足上市年限过滤）
+    # 非空时跳过上市年限过滤，强制使用该股票列表（仍做停牌覆盖率过滤）。
+    # 用于「冻结 3 年基线的 276 只，只改 train_years」这类控变量消融。
+    freeze_codes: tuple[str, ...] | None = None
 
     # ---------------- 数据拆分（近 3 年训练 / 近 6 月验证 / 近 6 月测试） ----------------
     train_years: float = 3.0
@@ -52,11 +55,19 @@ class StockMixerConfig:
     fundamental_quality_fields: tuple[str, ...] = (
         "roe", "net_margin", "debt_ratio", "rev_growth", "profit_growth",
     )
+    # 非空时覆盖默认基本面字段集合（可含质量字段 + ep_ratio/bp_ratio）。
+    # 例：("ep_ratio", "bp_ratio") 或 ("roe",) —— 用于少维消融。
+    fundamental_fields: tuple[str, ...] | None = None
     # 是否对基本面因子做"行业内"截面标准化（同行业股票互相比较），而不是对标签做行业中性化
     # ——树模型基线是对标签做行业内排序归一化，但那样会让 label_arr 失去真实收益率含义，
     # 破坏 Sharpe/年化收益等下游指标的可解释性。这里改为对因子做行业中性化，语义更安全：
     # 剥离"银行 ROE 天然比科技股高"这类行业基线差异，同时保留 label_arr 仍是真实收益率。
     industry_neutralize_fundamentals: bool = True
+    # 缺测掩码：在基本面维标准化后填 0 之外，额外拼一维 fund_missing∈{0,1}
+    # （该日该股全部基本面字段均为 NaN → 1）。让模型区分「真的中性」与「没数据被填 0」。
+    # 2026-07-25 消融（覆盖率≈70%）：ROE+fmiss 集成 RankIC 0.044，低于无掩码 ROE 的 0.095
+    # 与纯量价 0.079——当前覆盖下掩码本身成噪声，默认关闭；覆盖拉到 90%+ 后再开重试。
+    fund_missing_mask: bool = False
     # 预测目标的前瞻天数。默认 1 = 用户原始需求里的"次日收益率"。2026-07-23 实测发现
     # 1 日 horizon 信噪比极低（验证集 IC/RankIC 从 epoch 1 起就在 0 附近无方向震荡，
     # val_loss 几乎不随训练下降——说明不是超参问题，是标签本身太吵），而项目里
