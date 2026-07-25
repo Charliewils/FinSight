@@ -117,6 +117,7 @@ _MARKET_LABELS = {
     "橡胶制品": "Rubber Products",
     "航空机场": "Airports",
     "民航机场": "Airports",
+    "酿酒行业": "Alcoholic Beverages",
     "白酒": "Baijiu",
     "啤酒": "Beer",
     "食品加工": "Food Processing",

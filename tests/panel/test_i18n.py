@@ -9,6 +9,7 @@ def test_market_labels_are_localised_only_for_the_english_interface():
     with patch("frontend.i18n.is_english", return_value=True):
         assert market_label("半导体") == "Semiconductors"
         assert market_label("上证指数") == "Shanghai Composite"
+        assert market_label("酿酒行业") == "Alcoholic Beverages"
 
     with patch("frontend.i18n.is_english", return_value=False):
         assert market_label("半导体") == "半导体"
