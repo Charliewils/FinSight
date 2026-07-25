@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend.api_client import get
-from frontend.i18n import tr
+from frontend.i18n import is_english, market_label, tr
 from frontend.ui import (
     alert_row,
     empty_state,
@@ -80,11 +80,20 @@ def _format_amount(value: object) -> str:
         return "—"
     if not amount:
         return "—"
-    if abs(amount) >= 1_000_000_000_000:
+    if is_english():
+        if abs(amount) >= 1_000_000_000_000:
+            return f"{amount / 1_000_000_000_000:.2f}T"
+        if abs(amount) >= 1_000_000_000:
+            return f"{amount / 1_000_000_000:.1f}B"
+        if abs(amount) >= 1_000_000:
+            return f"{amount / 1_000_000:.1f}M"
+        if abs(amount) >= 1_000:
+            return f"{amount / 1_000:.1f}K"
+    elif abs(amount) >= 1_000_000_000_000:
         return f"{amount / 1_000_000_000_000:.2f}万亿"
-    if abs(amount) >= 100_000_000:
+    elif abs(amount) >= 100_000_000:
         return f"{amount / 100_000_000:.1f}亿"
-    if abs(amount) >= 10_000:
+    elif abs(amount) >= 10_000:
         return f"{amount / 10_000:.1f}万"
     return f"{amount:,.0f}"
 
@@ -93,7 +102,7 @@ def _format_as_of(value: object) -> str:
     text = str(value or "")
     try:
         dt = datetime.fromisoformat(text)
-        return dt.strftime("%m月%d日 %H:%M:%S")
+        return dt.strftime("%b %d, %H:%M:%S") if is_english() else dt.strftime("%m月%d日 %H:%M:%S")
     except ValueError:
         return text or "—"
 
@@ -107,7 +116,7 @@ def _index_tape(indices: list[dict]) -> None:
             f"""
             <div class="mo-index-card mo-index-card--{tone}">
               <div class="mo-index-card__top">
-                <span>{escape(str(item.get("name") or "—"))}</span>
+                <span>{escape(market_label(item.get("name") or "—"))}</span>
                 <span class="mo-index-card__code">{escape(str(item.get("code") or ""))}</span>
               </div>
               <div class="mo-index-card__value">{float(item.get("value") or 0):,.2f}</div>
@@ -170,7 +179,7 @@ def _sector_treemap(sectors: list[dict]) -> None:
         floor = frame.loc[frame["size"].gt(0), "size"].quantile(0.15)
         frame["size"] = frame["size"].clip(lower=max(floor, 1))
     frame["涨跌幅"] = pd.to_numeric(frame["change_pct"], errors="coerce").fillna(0)
-    frame["行业"] = frame["sector"]
+    frame["行业"] = frame["sector"].map(market_label)
     frame["上涨家数"] = frame["advancers"]
     frame["下跌家数"] = frame["decliners"]
     frame["净流入"] = frame["net_inflow"].map(_format_amount)
@@ -201,11 +210,11 @@ def _sector_treemap(sectors: list[dict]) -> None:
             marker=dict(
                 colors=[0] + changes,
                 colorscale=[
-                    [0.0, "#DC2626"],
-                    [0.42, "#FEE2E2"],
+                    [0.0, PLOTLY_COLORS["down"]],
+                    [0.42, "#DCFCE7"],
                     [0.5, "#F8FAFC"],
-                    [0.58, "#DCFCE7"],
-                    [1.0, "#16A34A"],
+                    [0.58, "#FEE2E2"],
+                    [1.0, PLOTLY_COLORS["up"]],
                 ],
                 cmin=-color_bound,
                 cmax=color_bound,
@@ -244,7 +253,7 @@ def _sector_rank_item(item: dict, rank: int) -> str:
         <span class="mo-sector-row__rank">{rank:02d}</span>
         <div class="mo-sector-row__main">
           <div class="mo-sector-row__line">
-            <strong>{escape(str(item.get("sector") or "—"))}</strong>
+          <strong>{escape(market_label(item.get("sector") or "—"))}</strong>
             <span class="mo-sector-row__delta mo-sector-row__delta--{tone}">{change:+.2f}%</span>
           </div>
           <div class="mo-sector-row__bar"><span class="mo-sector-row__bar--{tone}" style="width:{width:.0f}%"></span></div>
@@ -292,9 +301,9 @@ def _news_feed(news: list[dict]) -> None:
     items = []
     for index, item in enumerate(news[:8]):
         title = escape(str(item.get("title") or "—"))
-        source = escape(str(item.get("source") or tr("财经资讯", "Finance")))
+        source = escape(market_label(item.get("source") or tr("财经资讯", "Finance")))
         published = escape(str(item.get("published_at") or ""))
-        category = escape(str(item.get("category") or tr("财经", "Finance")))
+        category = escape(market_label(item.get("category") or tr("财经", "Finance")))
         url = _safe_url(item.get("url"))
         title_html = (
             f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>'
@@ -328,30 +337,38 @@ def _detail_table(sectors: list[dict]) -> None:
     frame["分类"] = frame["band"].map(
         lambda value: tr(*_BAND_LABELS.get(value, _BAND_LABELS["steady"]))
     )
+    frame["行业"] = frame["sector"].map(market_label)
     frame["涨跌幅"] = frame["change_pct"]
     frame["换手率"] = frame["turnover_rate"]
     frame["主力净流入"] = frame["net_inflow"]
     frame["上涨 / 下跌"] = (
         frame["advancers"].astype(str) + " / " + frame["decliners"].astype(str)
     )
-    frame["领涨股"] = frame["leader"]
-    view = frame[
-        ["sector", "分类", "涨跌幅", "换手率", "主力净流入", "上涨 / 下跌", "领涨股"]
-    ].rename(columns={"sector": tr("行业", "Sector")})
+    frame["领涨股"] = frame["leader"].map(market_label)
+    labels = {
+        "行业": tr("行业", "Sector"),
+        "分类": tr("分类", "Band"),
+        "涨跌幅": tr("涨跌幅", "Change"),
+        "换手率": tr("换手率", "Turnover"),
+        "主力净流入": tr("主力净流入", "Net inflow"),
+        "上涨 / 下跌": tr("上涨 / 下跌", "Advancers / decliners"),
+        "领涨股": tr("领涨股", "Leading stock"),
+    }
+    view = frame[list(labels)].rename(columns=labels)
     st.dataframe(
         view,
         hide_index=True,
         width="stretch",
         height=430,
         column_config={
-            "涨跌幅": st.column_config.NumberColumn(
-                tr("涨跌幅", "Change"), format="%+.2f%%"
+            labels["涨跌幅"]: st.column_config.NumberColumn(
+                labels["涨跌幅"], format="%+.2f%%"
             ),
-            "换手率": st.column_config.NumberColumn(
-                tr("换手率", "Turnover"), format="%.2f%%"
+            labels["换手率"]: st.column_config.NumberColumn(
+                labels["换手率"], format="%.2f%%"
             ),
-            "主力净流入": st.column_config.NumberColumn(
-                tr("主力净流入", "Net inflow"), format="%.0f"
+            labels["主力净流入"]: st.column_config.NumberColumn(
+                labels["主力净流入"], format="%.0f"
             ),
         },
     )
@@ -437,7 +454,7 @@ def render() -> None:
         tr(
             f"数据源：{data.get('source', '公开市场数据')} · "
             "行情约每 60 秒刷新 · 仅供研究展示，不构成投资建议",
-            f"Source: {data.get('source', 'public market data')} · "
+            f"Source: {market_label(data.get('source', 'public market data'))} · "
             "Quotes refresh about every 60 seconds · For research only",
         )
     )

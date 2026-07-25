@@ -13,6 +13,9 @@
   --fs-primary: #2563eb;
   --fs-primary-dim: rgba(37, 99, 235, 0.1);
   --fs-primary-glow: rgba(37, 99, 235, 0.2);
+  /* Mainland China market convention: red rises, green falls. */
+  --fs-up: #dc2626;
+  --fs-down: #16a34a;
   --fs-bid: #16a34a;
   --fs-ask: #dc2626;
   --fs-radius: 16px;
@@ -1614,10 +1617,10 @@ div[data-testid="stProgressBar"] > div > div {
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: var(--fs-bid);
+  background: var(--fs-up);
 }
 
-.mo-index-card--down::after { background: var(--fs-ask); }
+.mo-index-card--down::after { background: var(--fs-down); }
 
 .mo-index-card__top,
 .mo-index-card__foot {
@@ -1649,8 +1652,8 @@ div[data-testid="stProgressBar"] > div > div {
   font-variant-numeric: tabular-nums;
 }
 
-.mo-index-card__delta { color: var(--fs-bid); }
-.mo-index-card--down .mo-index-card__delta { color: var(--fs-ask); }
+.mo-index-card__delta { color: var(--fs-up); }
+.mo-index-card--down .mo-index-card__delta { color: var(--fs-down); }
 
 .mo-pulse {
   display: grid;
@@ -1842,8 +1845,8 @@ div[data-testid="stProgressBar"] > div > div {
   color: var(--fs-primary);
 }
 
-.mo-band-head--leading > span { color: var(--fs-bid); }
-.mo-band-head--lagging > span { color: var(--fs-ask); }
+.mo-band-head--leading > span { color: var(--fs-up); }
+.mo-band-head--lagging > span { color: var(--fs-down); }
 .mo-band-head svg { stroke: currentColor; }
 
 .mo-band-head strong {
@@ -1898,13 +1901,13 @@ div[data-testid="stProgressBar"] > div > div {
 }
 
 .mo-sector-row__delta {
-  color: var(--fs-bid);
+  color: var(--fs-up);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.mo-sector-row__delta--down { color: var(--fs-ask); }
+.mo-sector-row__delta--down { color: var(--fs-down); }
 
 .mo-sector-row__bar {
   height: 3px;
@@ -1918,10 +1921,10 @@ div[data-testid="stProgressBar"] > div > div {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--fs-bid);
+  background: var(--fs-up);
 }
 
-.mo-sector-row__bar span.mo-sector-row__bar--down { background: var(--fs-ask); }
+.mo-sector-row__bar span.mo-sector-row__bar--down { background: var(--fs-down); }
 
 .mo-sector-row__meta {
   color: var(--fs-mute);
@@ -2598,6 +2601,20 @@ div[data-testid="stTextInput"]:has(input[aria-label="Search stock"]) {
 }
 
 /* ---- Terminal Kitty desk pet trigger (fallback hit area) ---- */
+.fs-pet-trigger button {
+  position: fixed !important;
+  right: 8px !important;
+  bottom: 8px !important;
+  z-index: 1 !important;
+  opacity: 0.01 !important;
+  width: 116px !important;
+  height: 116px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
 .fs-kitty-quick-label {
   font-size: 11px;
   letter-spacing: 0.08em;
