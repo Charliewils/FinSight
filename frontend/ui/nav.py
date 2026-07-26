@@ -8,6 +8,7 @@ import streamlit as st
 
 from frontend.api_client import DETECTIVE_URL
 from frontend.i18n import LANGUAGE_LABELS, tr
+from frontend.ui.brand import finsight_mark, finsight_wordmark
 from frontend.ui.icons import lucide
 
 
@@ -81,10 +82,10 @@ def side_nav(
         st.markdown(
             f"""
             <div class="fs-sidebar__brand">
-              <div class="fs-sidebar__brand-mark">{lucide("activity", 18, "#ffffff")}</div>
+              <div class="fs-sidebar__brand-mark">{finsight_mark(34)}</div>
               <div>
                 <div class="fs-sidebar__brand-row">
-                  <span class="fs-sidebar__brand-name">FinSight</span>
+                  <span class="fs-sidebar__brand-name">{finsight_wordmark()}</span>
                   <span class="fs-sidebar__live"><i></i>LIVE</span>
                 </div>
                 <div class="fs-sidebar__brand-tag">Research workspace</div>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 # Minimal path set inspired by Lucide (MIT). stroke-based 24×24 viewBox.
 _PATHS: dict[str, str] = {
     "activity": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
@@ -49,3 +51,10 @@ def lucide(name: str, size: int = 18, stroke: str = "currentColor",
         f'stroke-width="{stroke_width}" stroke-linecap="round" '
         f'stroke-linejoin="round">{paths}</svg>'
     )
+
+
+def lucide_data_uri(name: str, size: int = 20, stroke: str = "#2563EB") -> str:
+    """Render a Lucide icon as an image URL for HTML contexts that strip SVG."""
+    svg = lucide(name, size, stroke)
+    encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"

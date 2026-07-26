@@ -7,6 +7,8 @@ from typing import Iterable, Literal, Optional, Sequence
 import streamlit as st
 
 from frontend.ui.icons import lucide
+from frontend.ui.brand import finsight_mark, finsight_wordmark
+from frontend.ui.icons import lucide_data_uri
 
 _CSS_PATH = Path(__file__).resolve().parent.parent / "styles" / "terminal.css"
 
@@ -45,9 +47,9 @@ def sidebar_brand() -> None:
     st.markdown(
         f"""
         <div class="fs-brand">
-          <div class="fs-brand__mark">{lucide("activity", 18, "#ffffff")}</div>
+          <div class="fs-brand__mark">{finsight_mark(34)}</div>
           <div class="fs-brand__text">
-            <div class="fs-brand__name">FinSight</div>
+            <div class="fs-brand__name">{finsight_wordmark()}</div>
             <div class="fs-brand__tag">Research</div>
           </div>
         </div>
@@ -82,7 +84,7 @@ def page_header(
         f"""
         <div class="fs-page-header">
           <div class="fs-page-header__left">
-            <div class="fs-page-header__icon">{lucide(icon, 20)}</div>
+            <div class="fs-page-header__icon"><img src="{lucide_data_uri(icon)}" alt="" /></div>
             <div>
               <p class="fs-page-header__eyebrow">{eyebrow}</p>
               <h1 class="fs-page-header__title">{title}</h1>
