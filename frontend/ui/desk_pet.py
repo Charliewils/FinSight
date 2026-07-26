@@ -20,8 +20,8 @@ LOADING_MOOD = "loading"
 # 桌宠挂在 parent body 上，样式必须进主页面（components.html 的 <style> 只在 iframe 里）
 _KITTY_PARENT_CSS = """
 #fs-terminal-kitty {
-  width: 96px !important;
-  height: 96px !important;
+  width: 132px !important;
+  height: 132px !important;
   overflow: visible !important;
   touch-action: none !important;
   cursor: grab !important;
@@ -45,17 +45,17 @@ _KITTY_PARENT_CSS = """
 #fs-terminal-kitty .fs-kitty__crt {
   position: relative !important;
   box-sizing: border-box !important;
-  width: 96px !important;
-  height: 96px !important;
+  width: 132px !important;
+  height: 132px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  overflow: hidden !important;
-  background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 52%, #e2e8f0 100%);
-  border: 1px solid #cbd5e1;
-  border-radius: 50% !important;
-  padding: 5px !important;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.75);
+  overflow: visible !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
   animation: fsKittyBob 2.4s ease-in-out infinite;
   transform-origin: 50% 70%;
 }
@@ -97,10 +97,10 @@ _KITTY_PARENT_CSS = """
 }
 #fs-terminal-kitty .fs-kitty__sprite,
 #fs-terminal-kitty .fs-kitty__svg {
-  width: 86px !important;
-  height: 86px !important;
-  max-width: 86px !important;
-  max-height: 86px !important;
+  width: 124px !important;
+  height: 124px !important;
+  max-width: 124px !important;
+  max-height: 124px !important;
   object-fit: contain !important;
   object-position: center center !important;
   display: block !important;
@@ -109,10 +109,10 @@ _KITTY_PARENT_CSS = """
   pointer-events: none !important;
 }
 #fs-terminal-kitty .fs-kitty__avatar {
-  width: 86px !important;
-  height: 86px !important;
-  min-width: 86px !important;
-  min-height: 86px !important;
+  width: 124px !important;
+  height: 124px !important;
+  min-width: 124px !important;
+  min-height: 124px !important;
   display: flex !important;
   justify-content: center;
   align-items: center;
@@ -123,16 +123,22 @@ _KITTY_PARENT_CSS = """
 #fs-terminal-kitty .fs-kitty__bubble {
   position: absolute !important;
   right: 0 !important;
-  top: -30px !important;
-  width: max-content !important;
-  max-width: 200px !important;
+  top: auto !important;
+  bottom: calc(100% + 8px) !important;
+  width: auto !important;
+  max-width: min(260px, calc(100vw - 32px)) !important;
+  box-sizing: border-box !important;
   background: #fff;
   color: #0f172a;
   border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 11px;
-  white-space: nowrap !important;
+  border-radius: 14px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
   opacity: 0;
   pointer-events: none;
   z-index: 5;
@@ -521,8 +527,8 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           const MARGIN = 8;
           // 相对上一版 84×66 再放大约 1.3 倍
           // 圆形粉框直径约 96px；外层略留边方便拖拽命中
-          const W = 96;
-          const H = 96;
+          const W = 132;
+          const H = 132;
           const IDLE_SLEEP_MS = 90000;
 
           const label = """ + json.dumps(label) + """;
@@ -536,7 +542,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           const spriteVersion = """ + json.dumps(sprite_version) + """;
           const kittyCss = """ + json.dumps(KITTY_SVG_CSS) + """;
           const parentCss = """ + json.dumps(_KITTY_PARENT_CSS) + """;
-          const SPRITE_PX = 86;
+          const SPRITE_PX = 124;
 
           function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
           function ensureParentStyles() {
@@ -691,7 +697,15 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
               if (ctl.el === el) ctl.el = null;
             };
           }
-          function spriteUrl(name) { return assetBase + "/" + name + ".png?v=" + spriteVersion; }
+          const PET_ART = {
+            idle: "finsight_idle", blink: "finsight_idle", sleeping: "finsight_idle",
+            thinking: "finsight_thinking", typing: "finsight_thinking", loading: "finsight_thinking",
+            curious: "finsight_thinking", happy: "finsight_happy", excited: "finsight_happy",
+            waving: "finsight_happy", surprised: "finsight_confused", confused: "finsight_confused"
+          };
+          function spriteUrl(name) {
+            return assetBase + "/" + (PET_ART[name] || PET_ART.idle) + ".png?v=" + spriteVersion;
+          }
           function probeSprite(name) {
             return new Promise((resolve) => {
               const img = new Image();
@@ -708,25 +722,9 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           }
           async function startLoadingAnim(el, img) {
             stopLoadingAnim(el);
-            // 优先探测分帧素材 loading_1.png ~ loading_8.png，循环播放
-            const frames = [];
-            for (let i = 1; i <= 8; i++) {
-              const ok = await probeSprite("loading_" + i);
-              if (!ok) break;
-              frames.push(spriteUrl("loading_" + i));
-            }
-            if (frames.length === 0) {
-              const single = await probeSprite("loading");
-              if (!single) return false;
-              img.src = spriteUrl("loading");
-              return true;
-            }
-            let idx = 0;
-            img.src = frames[0];
-            el._fsLoadingTimer = win.setInterval(() => {
-              idx = (idx + 1) % frames.length;
-              img.src = frames[idx];
-            }, 220);
+            const ok = await probeSprite("loading");
+            if (!ok) return false;
+            img.src = spriteUrl("loading");
             return true;
           }
           async function applyArt(shell, currentMood) {
@@ -1089,22 +1087,25 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           .fs-kitty__bubble {
             position: absolute;
             right: 0;
-            top: -28px;
+            top: auto;
+            bottom: calc(100% + 8px);
+            width: auto;
+            box-sizing: border-box;
             background: #fff;
             color: #0f172a;
             border: 1px solid #e2e8f0;
-            border-radius: 999px;
-            padding: 2px 6px;
-            font-size: 10px;
-            white-space: nowrap;
+            border-radius: 14px;
+            padding: 7px 10px;
+            font-size: 12px;
+            line-height: 1.4;
+            white-space: normal;
             opacity: 0;
             transform: translateY(4px);
             transition: .2s ease;
             pointer-events: none;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
-            max-width: 160px;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            max-width: min(260px, calc(100vw - 32px));
+            overflow-wrap: anywhere;
           }
           .fs-kitty__shell:hover .fs-kitty__bubble[data-mode="hint"],
           .fs-kitty__bubble.is-show {
