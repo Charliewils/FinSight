@@ -4,7 +4,7 @@ import os
 import requests
 
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
-DETECTIVE_VERSION = os.environ.get("DETECTIVE_VERSION", "dopamine2")
+DETECTIVE_VERSION = os.environ.get("DETECTIVE_VERSION", "motion6")
 DETECTIVE_URL = os.environ.get(
     "DETECTIVE_URL",
     f"{API_BASE.rstrip('/')}/static/market_detective/?v={DETECTIVE_VERSION}",
@@ -21,7 +21,7 @@ def _handle(resp: requests.Response):
             detail = resp.json().get("detail", resp.text)
         except Exception:
             detail = resp.text
-        raise ApiError(f"后端错误 {resp.status_code}: {detail}")
+        raise ApiError(f"API error {resp.status_code}: {detail}")
     return resp.json()
 
 
