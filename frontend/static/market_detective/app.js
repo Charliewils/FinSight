@@ -776,23 +776,23 @@ function drawCandleChart(canvas, candles, reveal = false, future = [], revealedC
   const pad = { left: 16, right: 16, top: 16, bottom: 23 }; const plotW = w - pad.left - pad.right; const plotH = h - pad.top - pad.bottom;
   const y = (value) => pad.top + ((max - value) / (max - min)) * plotH;
   const slot = plotW / (candles.length + future.length); const bodyW = Math.max(2, Math.min(11, slot * .58));
-  ctx.strokeStyle = "rgba(255, 255, 255, .14)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(23, 61, 58, .14)"; ctx.lineWidth = 1;
   for (let index = 0; index < 4; index += 1) { const gridY = pad.top + (plotH / 3) * index; ctx.beginPath(); ctx.moveTo(pad.left, gridY); ctx.lineTo(w - pad.right, gridY); ctx.stroke(); }
   const drawCandle = (candle, index, muted = false) => {
-    const x = pad.left + slot * (index + .5); const rising = candle.close >= candle.open; const color = muted ? "rgba(123, 47, 255, .5)" : rising ? "#00f5d4" : "#ff6b35";
+    const x = pad.left + slot * (index + .5); const rising = candle.close >= candle.open; const color = muted ? "rgba(113, 199, 158, .52)" : rising ? "#4fae84" : "#ed705c";
     ctx.strokeStyle = color; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.moveTo(x, y(candle.high)); ctx.lineTo(x, y(candle.low)); ctx.stroke();
     const top = y(Math.max(candle.open, candle.close)); const height = Math.max(2, Math.abs(y(candle.open) - y(candle.close))); ctx.fillStyle = color; ctx.fillRect(x - bodyW / 2, top, bodyW, height);
   };
   candles.forEach((candle, index) => drawCandle(candle, index));
   if (reveal) visibleFuture.forEach((candle, index) => drawCandle(candle, candles.length + index));
   if (!reveal && future.length) {
-    const sealX = pad.left + slot * candles.length; ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(255, 58, 242, .9)"; ctx.beginPath(); ctx.moveTo(sealX, pad.top); ctx.lineTo(sealX, h - pad.bottom); ctx.stroke(); ctx.restore();
+    const sealX = pad.left + slot * candles.length; ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(237,112,92,.72)"; ctx.beginPath(); ctx.moveTo(sealX, pad.top); ctx.lineTo(sealX, h - pad.bottom); ctx.stroke(); ctx.restore();
   }
   const closes = candles.map((candle) => candle.close); const average = (size) => closes.map((_, index) => index < size - 1 ? null : closes.slice(index - size + 1, index + 1).reduce((sum, value) => sum + value, 0) / size);
-  [[average(5), "rgba(255, 58, 242, .92)"], [average(10), "rgba(255, 230, 0, .95)"]].forEach(([values, color]) => {
+  [[average(5), "rgba(23, 61, 58, .64)"], [average(10), "rgba(217, 174, 83, .88)"]].forEach(([values, color]) => {
     ctx.beginPath(); let started = false; values.forEach((value, index) => { if (value == null) return; const x = pad.left + slot * (index + .5); if (!started) { ctx.moveTo(x, y(value)); started = true; } else ctx.lineTo(x, y(value)); }); ctx.strokeStyle = color; ctx.lineWidth = 1.35; ctx.stroke();
   });
-  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace, monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
+  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
 }
 
 function drawLineChart(canvas, values, color, reveal = false, future = []) {
@@ -800,27 +800,27 @@ function drawLineChart(canvas, values, color, reveal = false, future = []) {
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   ctx.clearRect(0, 0, w, h);
   const all = [...values, ...future]; const min = Math.min(...all) * .98; const max = Math.max(...all) * 1.02; const pad = { left: 16, right: 16, top: 16, bottom: 23 }; const plotW = w - pad.left - pad.right; const plotH = h - pad.top - pad.bottom;
-  ctx.strokeStyle = "rgba(255, 255, 255, .14)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(23, 61, 58, .14)"; ctx.lineWidth = 1;
   for (let i = 0; i < 4; i += 1) { const y = pad.top + (plotH / 3) * i; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke(); }
   const point = (value, index, length) => ({ x: pad.left + (plotW * index) / Math.max(length - 1, 1), y: pad.top + ((max - value) / (max - min)) * plotH });
   ctx.beginPath(); values.forEach((value, index) => { const p = point(value, index, values.length + future.length); index ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.fillStyle = color; const last = point(values.at(-1), values.length - 1, values.length + future.length); ctx.beginPath(); ctx.arc(last.x, last.y, 3.4, 0, Math.PI * 2); ctx.fill();
-  if (reveal && future.length) { ctx.beginPath(); future.forEach((value, index) => { const p = point(value, values.length + index, values.length + future.length); ctx.lineTo(p.x, p.y); }); ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 2.4; ctx.stroke(); }
-  if (!reveal && future.length) { ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(w - pad.right, last.y); ctx.strokeStyle = "rgba(255, 58, 242, .9)"; ctx.stroke(); ctx.setLineDash([]); }
-  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace, monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
+  if (reveal && future.length) { ctx.beginPath(); future.forEach((value, index) => { const p = point(value, values.length + index, values.length + future.length); ctx.lineTo(p.x, p.y); }); ctx.strokeStyle = "#71c79e"; ctx.lineWidth = 2.4; ctx.stroke(); }
+  if (!reveal && future.length) { ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(w - pad.right, last.y); ctx.strokeStyle = "rgba(237,112,92,.72)"; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(max.toFixed(2), pad.left, 11); ctx.fillText(min.toFixed(2), pad.left, h - 6);
 }
 
 function drawBars(canvas, values, color) {
   const ctx = canvas.getContext("2d"); const dpr = window.devicePixelRatio || 1; const cssW = canvas.clientWidth || 660; const cssH = canvas.clientHeight || 235;
   if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) { canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   ctx.clearRect(0, 0, cssW, cssH); const max = Math.max(...values); const gap = 8; const barW = (cssW - gap * (values.length + 1)) / values.length;
-  values.forEach((value, index) => { const height = (value / max) * (cssH - 24); const x = gap + index * (barW + gap); const y = cssH - 16 - height; ctx.fillStyle = index > values.length - 4 ? color : "rgba(255, 255, 255, .16)"; ctx.fillRect(x, y, barW, height); });
-  ctx.fillStyle = "rgba(255, 255, 255, .68)"; ctx.font = "10px DM Sans, ui-monospace"; ctx.fillText(t("volumeLabel"), 8, 11);
+  values.forEach((value, index) => { const height = (value / max) * (cssH - 24); const x = gap + index * (barW + gap); const y = cssH - 16 - height; ctx.fillStyle = index > values.length - 4 ? color : "rgba(23,61,58,.18)"; ctx.fillRect(x, y, barW, height); });
+  ctx.fillStyle = "rgba(23, 61, 58, .62)"; ctx.font = "10px ui-monospace"; ctx.fillText(t("volumeLabel"), 8, 11);
 }
 
 function drawStrengthChart(canvas) {
   const values = [0.9, 1.2, .7, 1.42, 1.05, 1.34, 1.22];
-  drawLineChart(canvas, values, "#ff3af2");
+  drawLineChart(canvas, values, "#ed705c");
 }
 
 function renderScenario() {
