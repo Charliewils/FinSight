@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -216,6 +217,22 @@ _KITTY_PARENT_CSS = """
 
 _SPRITE_DIR = Path(__file__).resolve().parents[1] / "static" / "desk_pet"
 
+# Official FinSight advisor art used by the floating pet (mood → file stem).
+_PET_ART_FILES = {
+    "idle": "finsight_idle",
+    "blink": "finsight_idle",
+    "sleeping": "finsight_idle",
+    "thinking": "finsight_thinking",
+    "typing": "finsight_thinking",
+    "loading": "finsight_thinking",
+    "curious": "finsight_thinking",
+    "happy": "finsight_happy",
+    "excited": "finsight_happy",
+    "waving": "finsight_happy",
+    "surprised": "finsight_confused",
+    "confused": "finsight_confused",
+}
+
 
 def _sprite_cache_version() -> int:
     """基于素材目录最近修改时间生成缓存版本号：换图后浏览器会自动拉新图，无需手动改版本号。"""
@@ -223,6 +240,24 @@ def _sprite_cache_version() -> int:
         return int(max((p.stat().st_mtime for p in _SPRITE_DIR.glob("*.png")), default=0))
     except OSError:
         return 0
+
+
+@st.cache_data(show_spinner=False)
+def _sprite_data_uris(version: int) -> dict[str, str]:
+    """Embed official PNGs so phones do not fall back to the pink SVG when API_BASE is unreachable.
+
+    ``version`` is only a cache key (mtime); sprites are read from disk.
+    """
+    _ = version
+    stems = sorted({stem for stem in _PET_ART_FILES.values()})
+    out: dict[str, str] = {}
+    for stem in stems:
+        path = _SPRITE_DIR / f"{stem}.png"
+        if not path.is_file():
+            continue
+        payload = base64.b64encode(path.read_bytes()).decode("ascii")
+        out[stem] = f"data:image/png;base64,{payload}"
+    return out
 
 _QUICK_COMMANDS = [
     ("今日推荐", "Today's picks", "今天推荐哪几只股票？"),
@@ -514,6 +549,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
     greet = tr("智能投资助手上线啦，找我聊聊吧！", "Your Stock Advisor is online — say hi!")
     asset_base = f"{API_BASE.rstrip('/')}/static/desk_pet"
     sprite_version = _sprite_cache_version()
+    sprite_data = _sprite_data_uris(sprite_version)
     components.html(
         """
         <script>
@@ -540,6 +576,7 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
           const kittySvg = """ + json.dumps(KITTY_SVG) + """;
           const assetBase = """ + json.dumps(asset_base) + """;
           const spriteVersion = """ + json.dumps(sprite_version) + """;
+          const spriteData = """ + json.dumps(sprite_data) + """;
           const kittyCss = """ + json.dumps(KITTY_SVG_CSS) + """;
           const parentCss = """ + json.dumps(_KITTY_PARENT_CSS) + """;
           const SPRITE_PX = 124;
@@ -697,16 +734,32 @@ def _inject_kitty_widget(mood: str, one_shot: dict | None = None) -> None:
               if (ctl.el === el) ctl.el = null;
             };
           }
-          const PET_ART = {
-            idle: "finsight_idle", blink: "finsight_idle", sleeping: "finsight_idle",
-            thinking: "finsight_thinking", typing: "finsight_thinking", loading: "finsight_thinking",
-            curious: "finsight_thinking", happy: "finsight_happy", excited: "finsight_happy",
-            waving: "finsight_happy", surprised: "finsight_confused", confused: "finsight_confused"
-          };
+          const PET_ART = """ + json.dumps(_PET_ART_FILES) + """;
+          function artStem(name) {
+            return PET_ART[name] || PET_ART.idle;
+          }
+          function resolveAssetBase() {
+            // Phone/LAN: page host is 192.168.x.x but API_BASE may still be 127.0.0.1.
+            try {
+              const u = new URL(assetBase, win.location.href);
+              const pageHost = win.location.hostname;
+              const localApi = u.hostname === "127.0.0.1" || u.hostname === "localhost";
+              const localPage = pageHost === "127.0.0.1" || pageHost === "localhost";
+              if (localApi && !localPage) {
+                return win.location.protocol + "//" + pageHost + ":" + (u.port || "8000") + "/static/desk_pet";
+              }
+            } catch (err) {}
+            return assetBase;
+          }
+          const resolvedAssetBase = resolveAssetBase();
           function spriteUrl(name) {
-            return assetBase + "/" + (PET_ART[name] || PET_ART.idle) + ".png?v=" + spriteVersion;
+            const stem = artStem(name);
+            if (spriteData && spriteData[stem]) return spriteData[stem];
+            return resolvedAssetBase + "/" + stem + ".png?v=" + spriteVersion;
           }
           function probeSprite(name) {
+            const stem = artStem(name);
+            if (spriteData && spriteData[stem]) return Promise.resolve(true);
             return new Promise((resolve) => {
               const img = new Image();
               img.onload = () => resolve(true);
